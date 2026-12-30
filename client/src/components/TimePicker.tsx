@@ -125,9 +125,9 @@ export function TimePicker({ bbqSize, condition, value, onChange, error, refresh
 
   return (
     <div role="group" aria-labelledby="time-title" className={styles.picker}>
-      <p id="time-title" className={styles.title}>
+      <h3 id="time-title" className={styles.title}>
         Appointment time <span className={styles.optional}>(optional)</span>
-      </p>
+      </h3>
       {error && (
         <p role="alert" tabIndex={-1} data-form-error className={styles.notice}>
           {error}

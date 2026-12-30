@@ -29,7 +29,7 @@
 }
 
 .move:hover {
-  background: var(--white);
+  background: var(--blue-pale);
 }
 
 .move[aria-disabled='true'] {
@@ -61,8 +61,8 @@
   font: inherit;
   font-weight: 700;
   color: var(--blue);
-  background: var(--white);
-  border: 1px solid var(--blue);
+  background: var(--blue-pale);
+  border: 0;
   border-radius: 0.25rem;
   cursor: pointer;
 }
@@ -75,7 +75,6 @@
   font-weight: 400;
   color: #5f7488;
   background: none;
-  border-color: transparent;
   cursor: default;
 }
 
