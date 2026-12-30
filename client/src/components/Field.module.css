@@ -1,0 +1,39 @@
+.label {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-weight: 700;
+}
+
+.optional {
+  font-weight: 400;
+}
+
+.control {
+  display: block;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  font: inherit;
+  color: var(--text);
+  background: var(--white);
+  border: 1px solid #5f7488;
+  border-radius: 0.25rem;
+}
+
+textarea.control {
+  resize: vertical;
+}
+
+.control:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 1px;
+}
+
+.control[aria-invalid='true'] {
+  border: 2px solid var(--error);
+}
+
+.error {
+  margin: 0.25rem 0 0;
+  color: var(--error);
+}

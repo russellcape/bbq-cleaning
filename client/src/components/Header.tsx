@@ -11,10 +11,10 @@ export function Header() {
         </a>
         <nav aria-label="Main">
           <ul className={styles.links}>
-            {sections.map(({ id, title }) => (
+            {sections.map(({ id, title, menuTitle }) => (
               <li key={id}>
                 <a className={styles.link} href={`#${id}`}>
-                  {title}
+                  {menuTitle ?? title}
                 </a>
               </li>
             ))}

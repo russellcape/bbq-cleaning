@@ -4,6 +4,7 @@
   --blue-pale: #e9f0f6;
   --white: #ffffff;
   --text: #16222e;
+  --error: #a61b1b;
   --page-width: 68rem;
   --gutter: clamp(1.25rem, 5vw, 3rem);
   font-family: 'Source Sans 3 Variable', system-ui, sans-serif;

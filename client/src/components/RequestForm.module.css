@@ -1,0 +1,65 @@
+.form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+  gap: 1.25rem 2rem;
+  max-width: 48rem;
+}
+
+.wide {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.alert {
+  padding: 0.75rem 1rem;
+  color: var(--error);
+  background: var(--white);
+  border: 2px solid var(--error);
+  border-radius: 0.25rem;
+}
+
+.submit {
+  padding: 0.75rem 1.5rem;
+  font: inherit;
+  font-weight: 700;
+  color: var(--white);
+  background: var(--blue);
+  border: 0;
+  border-radius: 0.25rem;
+  cursor: pointer;
+}
+
+.submit:hover {
+  background: var(--blue-dark);
+}
+
+.submit:focus-visible {
+  outline-color: var(--blue-dark);
+}
+
+.submit[aria-disabled='true'] {
+  cursor: progress;
+  opacity: 0.8;
+}
+
+.thanks {
+  max-width: 48rem;
+}
+
+.thanksTitle {
+  margin: 0 0 0.5rem;
+  font-size: 1.5rem;
+  line-height: 1.25;
+}
+
+.thanksTitle:focus {
+  outline: none;
+}
+
+.thanks p {
+  margin: 0;
+}
+
+.thanks a {
+  color: var(--blue);
+}

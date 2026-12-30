@@ -7,9 +7,14 @@ export function Hero() {
       <div className={styles.inner}>
         <h1 className={styles.title}>{business.name}</h1>
         <p className={styles.tagline}>{business.tagline}</p>
-        <a className={styles.call} href={business.phoneHref}>
-          Call {business.phone}
-        </a>
+        <div className={styles.actions}>
+          <a className={styles.primary} href="#request">
+            Request a cleaning
+          </a>
+          <a className={styles.call} href={business.phoneHref}>
+            Call {business.phone}
+          </a>
+        </div>
       </div>
     </section>
   );
