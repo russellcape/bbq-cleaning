@@ -1,17 +1,22 @@
 .calendar {
   width: 100%;
-  max-width: 24rem;
 }
 
-.header {
+.months {
+  position: relative;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  gap: 2rem;
 }
 
-.month {
-  margin: 0;
+.panel {
+  flex: 1;
+  min-width: 0;
+}
+
+.months .month {
   font-weight: 700;
+  line-height: 2.75rem;
+  text-align: center;
 }
 
 .move {
@@ -26,6 +31,20 @@
   border: 0;
   border-radius: 0.25rem;
   cursor: pointer;
+}
+
+.previous,
+.next {
+  position: absolute;
+  top: 0;
+}
+
+.previous {
+  left: 0;
+}
+
+.next {
+  right: 0;
 }
 
 .move:hover {
