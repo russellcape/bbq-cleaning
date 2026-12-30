@@ -88,3 +88,61 @@ export function customerReceipt(request: NewRequest, { ownerEmail }: MailSetting
     ),
   };
 }
+
+export type DecidedBooking = {
+  email: string;
+  address: string | null;
+  startsAt: Date;
+  endsAt: Date;
+};
+
+type Change = 'confirmed' | 'declined' | 'cancelled' | 'length';
+
+// Tells the customer what the owner decided. The note is the owner's own text.
+export function decisionEmail(
+  change: Change,
+  { email, address, startsAt, endsAt }: DecidedBooking,
+  note: string | null,
+  { ownerEmail, siteUrl }: MailSettings,
+): Message {
+  const time = formatAppointment(startsAt, (endsAt.getTime() - startsAt.getTime()) / 60_000);
+  const pickAnother = `You are welcome to pick another time:\n${siteUrl}/#request`;
+  const contact = `Any questions? Reply to this email or call ${business.phone}.`;
+  const changeOrCancel = `Need to change or cancel? Reply to this email or call ${business.phone}.`;
+  const where = address && `Address:\n${address}`;
+
+  const { subject, parts } = {
+    confirmed: {
+      subject: 'Your appointment is confirmed',
+      parts: [`Your barbecue cleaning is confirmed:\n${time}`, where, changeOrCancel],
+    },
+    declined: {
+      subject: 'We cannot make the time you asked for',
+      parts: [
+        `Thank you for your booking request. Unfortunately, we cannot come at this time:\n${time}`,
+        note,
+        pickAnother,
+        contact,
+      ],
+    },
+    cancelled: {
+      subject: 'Your appointment is cancelled',
+      parts: [`We are sorry, but we had to cancel your appointment:\n${time}`, note, pickAnother, contact],
+    },
+    length: {
+      subject: 'Your appointment has a new finish time',
+      parts: [
+        `Your barbecue cleaning still starts at the same time, but its length has changed:\n${time}`,
+        where,
+        changeOrCancel,
+      ],
+    },
+  }[change];
+
+  return {
+    to: email,
+    replyTo: ownerEmail,
+    subject,
+    text: paragraphs('Hello,', ...parts, business.name),
+  };
+}

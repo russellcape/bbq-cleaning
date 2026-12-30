@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import buttons from '../components/Button.module.css';
 import { formatMoment, formatTimeRange } from '../dates.ts';
-import { photoUrl, setHandled, type CustomerRequest } from './api.ts';
+import { photoUrl, setHandled, type ChangeResult, type CustomerRequest } from './api.ts';
 import { BookingActions } from './BookingActions.tsx';
 import { statusOf } from './groupRequests.ts';
 import styles from './RequestCard.module.css';
@@ -13,7 +13,7 @@ type Props = {
   request: CustomerRequest;
   timeZone: string;
   startOpen: boolean;
-  onChange: (change: () => Promise<unknown>, done: string) => Promise<string | undefined>;
+  onChange: (change: () => Promise<ChangeResult>, done: string) => Promise<string | undefined>;
 };
 
 export function RequestCard({ request, timeZone, startOpen, onChange }: Props) {

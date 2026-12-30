@@ -4,7 +4,7 @@ import { bookings, daysOff } from '../db/schema.ts';
 import { closingTime, isFree, montrealDate, openTimes } from './openTimes.ts';
 import { TIME_ZONE } from './rules.ts';
 
-type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0];
+export type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0];
 
 export class TimeNotOpenError extends Error {}
 
@@ -55,7 +55,7 @@ export async function holdTime(
   return { startsAt: open, minutes, timeZone: TIME_ZONE };
 }
 
-type Booking = typeof bookings.$inferSelect;
+export type Booking = typeof bookings.$inferSelect;
 export type Decision = Exclude<Booking['status'], 'pending'>;
 
 // Its message is written for the owner.
@@ -68,11 +68,15 @@ const ALLOWED: Record<Booking['status'], Decision[]> = {
   cancelled: ['confirmed'],
 };
 
+// Called with the booking before and after a change, inside its transaction.
+type OnChange = (tx: Transaction, after: Booking, before: Booking) => Promise<void>;
+
 // Runs one change on a booking. Returns false when there is no such booking.
 function changeBooking(
   db: Database,
   id: number,
   change: (tx: Transaction, booking: Booking, now: Date) => Promise<Partial<Booking>>,
+  onChange: OnChange,
 ) {
   return db.transaction(async (tx) => {
     await takeTurn(tx);
@@ -80,43 +84,60 @@ function changeBooking(
     if (!booking) return false;
     const now = new Date();
     if (booking.endsAt <= now) throw new BookingChangeError('This appointment is already over.');
-    await tx
+    const [updated] = await tx
       .update(bookings)
       .set(await change(tx, booking, now))
-      .where(eq(bookings.id, id));
+      .where(eq(bookings.id, id))
+      .returning();
+    await onChange(tx, updated!, booking);
     return true;
   });
 }
 
-export const decide = (db: Database, id: number, status: Decision) =>
-  changeBooking(db, id, async (tx, booking, now) => {
-    if (!ALLOWED[booking.status].includes(status)) {
-      throw new BookingChangeError(`This booking is already ${booking.status}.`);
-    }
-    const reopens = booking.status === 'declined' || booking.status === 'cancelled';
-    if (reopens) {
-      const others = await upcomingBookings(tx, now, id);
-      if (!isFree(booking.startsAt.getTime(), booking.endsAt.getTime(), others)) {
-        throw new BookingChangeError('Another booking has taken this time since then.');
+export const decide = (db: Database, id: number, status: Decision, onChange: OnChange) =>
+  changeBooking(
+    db,
+    id,
+    async (tx, booking, now) => {
+      if (!ALLOWED[booking.status].includes(status)) {
+        throw new BookingChangeError(`This booking is already ${booking.status}.`);
       }
-    }
-    return { status };
-  });
+      const reopens = booking.status === 'declined' || booking.status === 'cancelled';
+      if (reopens) {
+        const others = await upcomingBookings(tx, now, id);
+        if (!isFree(booking.startsAt.getTime(), booking.endsAt.getTime(), others)) {
+          throw new BookingChangeError('Another booking has taken this time since then.');
+        }
+      }
+      return { status };
+    },
+    onChange,
+  );
 
-export const changeLength = (db: Database, id: number, minutes: number) =>
-  changeBooking(db, id, async (tx, booking, now) => {
-    if (booking.status !== 'pending' && booking.status !== 'confirmed') {
-      throw new BookingChangeError(`This booking is already ${booking.status}.`);
-    }
-    const start = booking.startsAt.getTime();
-    const end = start + minutes * 60_000;
-    if (end > closingTime(montrealDate(booking.startsAt))) {
-      throw new BookingChangeError('That would run past closing time.');
-    }
-    if (!isFree(start, end, await upcomingBookings(tx, now, id))) {
-      throw new BookingChangeError(
-        'That would run into the next booking or the travel time before it.',
-      );
-    }
-    return { endsAt: new Date(end) };
-  });
+export const changeLength = (
+  db: Database,
+  id: number,
+  minutes: number,
+  onChange: OnChange,
+) =>
+  changeBooking(
+    db,
+    id,
+    async (tx, booking, now) => {
+      if (booking.status !== 'pending' && booking.status !== 'confirmed') {
+        throw new BookingChangeError(`This booking is already ${booking.status}.`);
+      }
+      const start = booking.startsAt.getTime();
+      const end = start + minutes * 60_000;
+      if (end > closingTime(montrealDate(booking.startsAt))) {
+        throw new BookingChangeError('That would run past closing time.');
+      }
+      if (!isFree(start, end, await upcomingBookings(tx, now, id))) {
+        throw new BookingChangeError(
+          'That would run into the next booking or the travel time before it.',
+        );
+      }
+      return { endsAt: new Date(end) };
+    },
+    onChange,
+  );

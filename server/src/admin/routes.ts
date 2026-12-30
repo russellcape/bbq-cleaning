@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import type { Database } from '../db/client.ts';
+import type { MailSettings } from '../email/messages.ts';
 import { daysOffRoutes } from './daysOff.ts';
 import { MAX_PASSWORD_LENGTH, verifyPassword } from './password.ts';
 import { adminRequestRoutes } from './requests.ts';
@@ -17,7 +18,12 @@ const limitGuesses = () =>
     message: { errors: { password: 'Too many wrong passwords. Try again in 15 minutes.' } },
   });
 
-export function adminRoutes(db: Database, uploadDir: string, passwordHash: string | undefined) {
+export function adminRoutes(
+  db: Database,
+  uploadDir: string,
+  passwordHash: string | undefined,
+  mail: MailSettings | null,
+) {
   const router = Router();
 
   router.use((_req, res, next) => {
@@ -65,7 +71,7 @@ export function adminRoutes(db: Database, uploadDir: string, passwordHash: strin
     if (await sessions.isValid(req)) next();
     else res.status(401).json({ errors: { form: 'Please sign in again.' } });
   });
-  router.use(adminRequestRoutes(db, uploadDir));
+  router.use(adminRequestRoutes(db, uploadDir, mail));
   router.use('/days-off', daysOffRoutes(db));
 
   return router;

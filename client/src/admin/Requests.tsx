@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { getRequests, RefusedError, SignedOutError, type RequestList } from './api.ts';
+import {
+  getRequests,
+  RefusedError,
+  SignedOutError,
+  type ChangeResult,
+  type RequestList,
+} from './api.ts';
 import { groupRequests } from './groupRequests.ts';
 import { RequestCard } from './RequestCard.tsx';
 import styles from './Requests.module.css';
@@ -21,11 +27,12 @@ export function Requests({ onSignedOut }: { onSignedOut: () => void }) {
   }, [onSignedOut]);
 
   // Makes a change, then shows the latest list. Returns the reason if refused.
-  async function change(action: () => Promise<unknown>, message: string) {
+  async function change(action: () => Promise<ChangeResult>, message: string) {
     setDone('');
     let refusal: string | undefined;
+    let emailed = false;
     try {
-      await action();
+      emailed = (await action()).emailed === true;
     } catch (err) {
       if (err instanceof SignedOutError) {
         onSignedOut();
@@ -36,7 +43,7 @@ export function Requests({ onSignedOut }: { onSignedOut: () => void }) {
     }
     await refresh();
     if (!refusal) {
-      setDone(message);
+      setDone(emailed ? `${message} We are emailing them now.` : message);
       // The card may have moved to another list, taking the focus with it.
       result.current?.focus({ preventScroll: true });
     }

@@ -44,7 +44,7 @@ export function createApp({ db, uploadDir, adminPasswordHash, mail = null }: Opt
 
   app.use('/api/requests', requestRoutes(db, uploadDir, mail));
   app.use('/api/schedule', scheduleRoutes(db));
-  app.use('/api/admin', adminRoutes(db, uploadDir, adminPasswordHash));
+  app.use('/api/admin', adminRoutes(db, uploadDir, adminPasswordHash, mail));
   app.use(handleError);
 
   return app;

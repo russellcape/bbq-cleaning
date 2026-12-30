@@ -73,8 +73,10 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const getRequests = () => call<RequestList>('/requests');
 
+export type ChangeResult = { ok: true; emailed?: boolean };
+
 const sendJson = (method: 'POST' | 'PUT', path: string, body: object) =>
-  call(path, {
+  call<ChangeResult>(path, {
     method,
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -86,8 +88,10 @@ export type Decision = Exclude<BookingStatus, 'pending'>;
 
 export const setHandled = (id: number, handled: boolean) =>
   put(`/requests/${id}/handled`, { handled });
-export const setStatus = (bookingId: number, status: Decision) =>
-  put(`/bookings/${bookingId}/status`, { status });
+export const setStatus = (
+  bookingId: number,
+  input: { status: Decision; note?: string; tellCustomer?: boolean },
+) => put(`/bookings/${bookingId}/status`, input);
 export const setLength = (bookingId: number, minutes: number) =>
   put(`/bookings/${bookingId}/length`, { minutes });
 

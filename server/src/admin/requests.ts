@@ -3,12 +3,25 @@ import { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
 import type { Database } from '../db/client.ts';
 import { bookings, photos, requests } from '../db/schema.ts';
-import { BookingChangeError, changeLength, decide } from '../schedule/bookings.ts';
+import { decisionEmail, type MailSettings } from '../email/messages.ts';
+import { queueEmail } from '../email/outbox.ts';
+import { optionalText } from '../requests/validation.ts';
+import {
+  BookingChangeError,
+  changeLength,
+  decide,
+  type Booking,
+  type Transaction,
+} from '../schedule/bookings.ts';
 import { LENGTHS, TIME_ZONE } from '../schedule/rules.ts';
 
 const idParam = z.coerce.number().int().positive().max(2_147_483_647);
 const handledInput = z.object({ handled: z.boolean() });
-const statusInput = z.object({ status: z.enum(['confirmed', 'declined', 'cancelled']) });
+const statusInput = z.object({
+  status: z.enum(['confirmed', 'declined', 'cancelled']),
+  note: optionalText('note', 500),
+  tellCustomer: z.boolean().default(true),
+});
 const lengthInput = z.object({ minutes: z.literal(LENGTHS) });
 
 const notFound = (res: Response) =>
@@ -18,9 +31,16 @@ const badRequest = (res: Response) =>
   res.status(400).json({ errors: { form: 'We could not read your request.' } });
 
 // Answers with the outcome of a change to one booking.
-async function sendChange(res: Response, change: Promise<boolean>) {
+async function sendChange(
+  res: Response,
+  change: (setEmailed: () => void) => Promise<boolean>,
+) {
+  let emailed = false;
   try {
-    if (await change) res.json({ ok: true });
+    const found = await change(() => {
+      emailed = true;
+    });
+    if (found) res.json({ ok: true, emailed });
     else notFound(res);
   } catch (err) {
     if (!(err instanceof BookingChangeError)) throw err;
@@ -29,8 +49,22 @@ async function sendChange(res: Response, change: Promise<boolean>) {
 }
 
 // Customer details: only mount this behind the sign-in check.
-export function adminRequestRoutes(db: Database, uploadDir: string) {
+export function adminRequestRoutes(db: Database, uploadDir: string, mail: MailSettings | null) {
   const router = Router();
+
+  async function tellCustomer(
+    tx: Transaction,
+    booking: Booking,
+    change: Parameters<typeof decisionEmail>[0],
+    note: string | null,
+    settings: MailSettings,
+  ) {
+    const [request] = await tx
+      .select({ email: requests.email, address: requests.address })
+      .from(requests)
+      .where(eq(requests.id, booking.requestId));
+    await queueEmail(tx, decisionEmail(change, { ...booking, ...request! }, note, settings));
+  }
 
   router.get('/requests', async (_req, res) => {
     const [requestRows, photoRows, bookingRows] = await Promise.all([
@@ -86,7 +120,14 @@ export function adminRequestRoutes(db: Database, uploadDir: string) {
     const input = statusInput.safeParse(req.body);
     if (!input.success) return void badRequest(res);
     if (!id.success) return void notFound(res);
-    await sendChange(res, decide(db, id.data, input.data.status));
+    const { status, note } = input.data;
+    await sendChange(res, (setEmailed) =>
+      decide(db, id.data, status, async (tx, booking) => {
+        if (!mail || !input.data.tellCustomer) return;
+        await tellCustomer(tx, booking, status, note, mail);
+        setEmailed();
+      }),
+    );
   });
 
   router.put('/bookings/:id/length', async (req: Request, res) => {
@@ -94,7 +135,16 @@ export function adminRequestRoutes(db: Database, uploadDir: string) {
     const input = lengthInput.safeParse(req.body);
     if (!input.success) return void badRequest(res);
     if (!id.success) return void notFound(res);
-    await sendChange(res, changeLength(db, id.data, input.data.minutes));
+    await sendChange(res, (setEmailed) =>
+      changeLength(db, id.data, input.data.minutes, async (tx, after, before) => {
+        // Pending customers get the final time when the booking is confirmed.
+        const isNews =
+          after.status === 'confirmed' && after.endsAt.getTime() !== before.endsAt.getTime();
+        if (!mail || !isNews) return;
+        await tellCustomer(tx, after, 'length', null, mail);
+        setEmailed();
+      }),
+    );
   });
 
   router.get('/photos/:id', async (req: Request, res, next) => {

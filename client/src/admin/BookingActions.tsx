@@ -1,6 +1,12 @@
 import { useState } from 'react';
 import buttons from '../components/Button.module.css';
-import { setLength, setStatus, type CustomerRequest, type Decision } from './api.ts';
+import {
+  setLength,
+  setStatus,
+  type ChangeResult,
+  type CustomerRequest,
+  type Decision,
+} from './api.ts';
 import styles from './BookingActions.module.css';
 
 type Booking = NonNullable<CustomerRequest['booking']>;
@@ -10,7 +16,7 @@ type Props = {
   name: string;
   minutes: number;
   // Does the change, then resolves to the reason if it was refused.
-  onChange: (change: () => Promise<unknown>, done: string) => Promise<string | undefined>;
+  onChange: (change: () => Promise<ChangeResult>, done: string) => Promise<string | undefined>;
 };
 
 const DONE: Record<Decision, string> = {
@@ -24,11 +30,13 @@ export function BookingActions({ booking, name, minutes, onChange }: Props) {
   const [length, setChosenLength] = useState(minutes);
   const [problem, setProblem] = useState<string>();
   const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState('');
+  const [tellCustomer, setTellCustomer] = useState(true);
 
   const isOver = new Date(booking.endsAt) <= new Date();
   if (isOver) return null;
 
-  async function run(change: () => Promise<unknown>, done: string) {
+  async function run(change: () => Promise<ChangeResult>, done: string) {
     if (busy) return;
     setBusy(true);
     setAsking(null);
@@ -36,8 +44,13 @@ export function BookingActions({ booking, name, minutes, onChange }: Props) {
     setBusy(false);
   }
 
-  const decide = (status: Decision) =>
-    run(() => setStatus(booking.id, status), `${name} ${DONE[status]}.`);
+  const confirm = () =>
+    run(() => setStatus(booking.id, { status: 'confirmed' }), `${name} ${DONE.confirmed}.`);
+  const end = (status: 'declined' | 'cancelled') =>
+    run(
+      () => setStatus(booking.id, { status, note, tellCustomer }),
+      `${name} ${DONE[status]}.`,
+    );
 
   const isActive = booking.status === 'pending' || booking.status === 'confirmed';
   const endWord = booking.status === 'pending' ? 'Decline' : 'Cancel';
@@ -88,11 +101,34 @@ export function BookingActions({ booking, name, minutes, onChange }: Props) {
           <p className={styles.question}>
             {endWord} this booking? The time opens up for other customers.
           </p>
+          <label className={styles.check}>
+            <input
+              type="checkbox"
+              checked={tellCustomer}
+              onChange={(event) => setTellCustomer(event.target.checked)}
+            />
+            Email the customer
+          </label>
+          {tellCustomer && (
+            <div className={styles.note}>
+              <label htmlFor={`note-${booking.id}`}>
+                <strong>Note to the customer</strong> (optional)
+              </label>
+              <textarea
+                id={`note-${booking.id}`}
+                className={styles.select}
+                rows={3}
+                maxLength={500}
+                value={note}
+                onChange={(event) => setNote(event.target.value)}
+              />
+            </div>
+          )}
           <div className={styles.row}>
             <button
               type="button"
               className={buttons.primary}
-              onClick={() => decide(asking)}
+              onClick={() => end(asking)}
             >
               Yes, {endWord.toLowerCase()} it
             </button>
@@ -113,7 +149,7 @@ export function BookingActions({ booking, name, minutes, onChange }: Props) {
             <button
               type="button"
               className={buttons.primary}
-              onClick={() => decide('confirmed')}
+              onClick={confirm}
             >
               {isActive ? 'Confirm' : 'Confirm after all'}
             </button>
