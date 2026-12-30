@@ -1,18 +1,22 @@
-import styles from './App.module.css';
-import { business } from './business.ts';
-import { ServerStatus } from './components/ServerStatus.tsx';
+import { Footer } from './components/Footer.tsx';
+import { Header } from './components/Header.tsx';
+import { Hero } from './components/Hero.tsx';
+import { Section } from './components/Section.tsx';
+import { sections } from './sections.ts';
 
 export function App() {
   return (
-    <main className={styles.page}>
-      <section className={styles.hero}>
-        <h1 className={styles.title}>{business.name}</h1>
-        <p className={styles.tagline}>{business.tagline}</p>
-        <a className={styles.call} href={business.phoneHref}>
-          Call {business.phone}
-        </a>
-      </section>
-      <ServerStatus />
-    </main>
+    <>
+      <Header />
+      <main id="top">
+        <Hero />
+        {sections.map(({ id, title }) => (
+          <Section key={id} id={id} title={title}>
+            <p>Content coming soon.</p>
+          </Section>
+        ))}
+      </main>
+      <Footer />
+    </>
   );
 }

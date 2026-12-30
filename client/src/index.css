@@ -1,12 +1,17 @@
 :root {
-  --blue: #0067b8;
-  --blue-dark: #004f8f;
+  --blue: #0b4a82;
+  --blue-dark: #062b4f;
+  --blue-pale: #e9f0f6;
   --white: #ffffff;
-  --text: #1c2733;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --text: #16222e;
+  --page-width: 68rem;
+  --gutter: clamp(1.25rem, 5vw, 3rem);
+  font-family: 'Source Sans 3 Variable', system-ui, sans-serif;
+  font-size: 112.5%;
   line-height: 1.5;
   color: var(--text);
   background: var(--white);
+  scroll-behavior: smooth;
 }
 
 *,
@@ -17,4 +22,15 @@
 
 body {
   margin: 0;
+}
+
+:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    scroll-behavior: auto;
+  }
 }
