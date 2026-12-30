@@ -32,7 +32,11 @@ const post = (fields: object, url = api.requestsUrl) =>
     body: JSON.stringify({ ...customer, ...fields }),
   });
 
-const startsAt = () => openTimes(new Date(), 120, [])[10]!.times[3]!; // 10:30
+const startsAt = () => openTimes(new Date(), 120, [])[10]!.times[1]!; // 11:00
+const windowText = () => {
+  const from = new Date(startsAt());
+  return formatAppointment(from, new Date(from.getTime() + 2 * 3_600_000));
+};
 const booking = () => ({
   address: '12 rue Test',
   bbqSize: 'small',
@@ -51,26 +55,27 @@ async function queued() {
 
 test('appointments are written in Montreal time', () => {
   assert.equal(
-    formatAppointment(new Date('2027-07-05T14:30:00Z'), 120),
-    'Monday, July 5, 2027, 10:30 a.m. to 12:30 p.m.',
+    formatAppointment(new Date('2027-07-05T15:00:00Z'), new Date('2027-07-05T17:00:00Z')),
+    'Monday, July 5, 2027, arrival between 11 a.m. and 1 p.m.',
   );
 });
 
 test('a booking alerts the owner and tells the customer it is not confirmed', async () => {
   assert.equal((await post(booking())).status, 201);
   const sent = await queued();
-  const time = formatAppointment(new Date(startsAt()), 180);
+  const time = windowText();
   assert.equal(sent.count, 2);
 
   assert.equal(sent.owner.subject, 'New booking from Zoé Côté');
   assert.equal(sent.owner.replyTo, customer.email);
-  for (const text of [time, '12 rue Test', '514-555-1234', 'Very dirty', 'Second floor.', 'https://bbq.example/admin']) {
+  for (const text of [time, 'Estimated length: 3 hours', '12 rue Test', '514-555-1234', 'Very dirty', 'Second floor.', 'https://bbq.example/admin']) {
     assert.ok(sent.owner.text.includes(text), text);
   }
 
   assert.equal(sent.customer.subject, 'We received your booking request');
   assert.equal(sent.customer.replyTo, OWNER);
   assert.ok(sent.customer.text.includes(time));
+  assert.doesNotMatch(sent.customer.text, /length/);
   assert.match(sent.customer.text, /not confirmed yet/);
 });
 

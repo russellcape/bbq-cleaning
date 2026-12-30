@@ -32,11 +32,11 @@ beforeEach(async () => {
   });
 });
 
-async function book(status: Status, from = '09:00', to = '11:00') {
+async function book(status: Status, from = '08:00', to = '10:00') {
   const at = (time: string) => new Date(`2030-05-01T${time}:00-04:00`);
   const [row] = await api.db
     .insert(bookings)
-    .values({ requestId: 1, startsAt: at(from), endsAt: at(to), status })
+    .values({ requestId: 1, startsAt: at(from), endsAt: at(to), minutes: 120, status })
     .returning();
   return row!.id;
 }
@@ -59,7 +59,7 @@ async function onlyEmail() {
   return email!;
 }
 
-const TIME = 'Wednesday, May 1, 2030, 9:00 a.m. to 11:00 a.m.';
+const TIME = 'Wednesday, May 1, 2030, arrival between 8 a.m. and 10 a.m.';
 
 test('confirming sends the time and address', async () => {
   const res = await put(`${await book('pending')}/status`, { status: 'confirmed' });
@@ -94,19 +94,19 @@ test('the owner can decide without emailing', async () => {
 test('a new length is sent only for confirmed bookings that really changed', async () => {
   const pending = await book('pending');
   assert.equal((await put(`${pending}/length`, { minutes: 180 })).body.emailed, false);
-  const confirmed = await book('confirmed', '13:00', '15:00');
+  const confirmed = await book('confirmed', '14:00', '16:00');
   assert.equal((await put(`${confirmed}/length`, { minutes: 120 })).body.emailed, false);
   assert.equal(await api.db.$count(emails), 0);
 
   assert.equal((await put(`${confirmed}/length`, { minutes: 180 })).body.emailed, true);
   const email = await onlyEmail();
-  assert.equal(email.subject, 'Your appointment has a new finish time');
-  assert.match(email.text, /1:00 p\.m\. to 4:00 p\.m\./);
+  assert.equal(email.subject, 'Your appointment has a new estimated length');
+  assert.match(email.text, /between 2 p\.m\. and 4 p\.m\.\nEstimated length: 3 hours/);
 });
 
 test('refused changes send nothing', async () => {
   const id = await book('declined');
-  await book('pending', '10:00', '12:00');
+  await book('pending', '09:00', '11:00');
   assert.equal((await put(`${id}/status`, { status: 'confirmed' })).status, 409);
   assert.equal((await put(`${id}/status`, { status: 'cancelled' })).status, 409);
   const tooLong = { status: 'confirmed', note: 'x'.repeat(501) };

@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
+import { formatArrival } from '../../../shared/language.ts';
 import { SERVICES } from '../../../shared/services.ts';
 import buttons from '../components/Button.module.css';
-import { formatMoment, formatTimeRange } from '../dates.ts';
+import { formatMoment } from '../dates.ts';
 import { photoUrl, setHandled, type ChangeResult, type CustomerRequest } from './api.ts';
 import { BookingActions } from './BookingActions.tsx';
 import { statusOf } from './groupRequests.ts';
@@ -20,9 +21,6 @@ type Props = {
 
 export function RequestCard({ request, timeZone, startOpen, onChange }: Props) {
   const { booking, photoIds } = request;
-  const minutes = booking
-    ? (Date.parse(booking.endsAt) - Date.parse(booking.startsAt)) / 60_000
-    : 0;
 
   const details: [string, ReactNode][] = [
     ['Phone', <a href={`tel:+1${request.phone.replaceAll('-', '')}`}>{request.phone}</a>],
@@ -46,7 +44,7 @@ export function RequestCard({ request, timeZone, startOpen, onChange }: Props) {
         <span className={styles.name}>{request.name}</span>
         <span>
           {booking
-            ? `${formatMoment(booking.startsAt, timeZone)}, ${formatTimeRange(booking.startsAt, minutes, timeZone)}`
+            ? `${formatMoment(booking.startsAt, timeZone)}, ${formatArrival(new Date(booking.startsAt), new Date(booking.endsAt), timeZone, 'en')}`
             : 'No appointment time'}
         </span>
         <span className={styles.status}>{statusOf(request)}</span>
@@ -78,10 +76,10 @@ export function RequestCard({ request, timeZone, startOpen, onChange }: Props) {
         )}
         {booking ? (
           <BookingActions
-            key={minutes}
+            key={booking.minutes}
             booking={booking}
             name={request.name}
-            minutes={minutes}
+            minutes={booking.minutes}
             onChange={onChange}
           />
         ) : (

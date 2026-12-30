@@ -93,6 +93,7 @@ export function adminRequestRoutes(db: Database, uploadDir: string, mail: MailSe
                 id: booking.id,
                 startsAt: booking.startsAt,
                 endsAt: booking.endsAt,
+                minutes: booking.minutes,
                 status: booking.status,
               }
             : null,
@@ -143,9 +144,9 @@ export function adminRequestRoutes(db: Database, uploadDir: string, mail: MailSe
     if (!id.success) return void notFound(res);
     await sendChange(res, (setEmailed) =>
       changeLength(db, id.data, input.data.minutes, async (tx, after, before) => {
-        // Pending customers get the final time when the booking is confirmed.
+        // Pending customers have not been promised anything yet.
         const isNews =
-          after.status === 'confirmed' && after.endsAt.getTime() !== before.endsAt.getTime();
+          after.status === 'confirmed' && after.minutes !== before.minutes;
         if (!mail || !isNews) return;
         await tellCustomer(tx, after, 'length', null, mail);
         setEmailed();

@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { sendRequest, type Booking, type FieldErrors } from '../api.ts';
 import { business } from '../../../shared/business.ts';
+import { formatArrival } from '../../../shared/language.ts';
 import { SERVICES, type Service } from '../../../shared/services.ts';
-import { capitalize, formatDay, formatTimeRange } from '../dates.ts';
+import { capitalize, formatDay } from '../dates.ts';
 import { useLanguage } from '../i18n/language.tsx';
 import buttons from './Button.module.css';
 import { Field } from './Field.tsx';
@@ -82,7 +83,12 @@ export function RequestForm() {
           <p>
             <strong>
               {capitalize(formatDay(booking.startsAt.slice(0, 10), language))},{' '}
-              {formatTimeRange(booking.startsAt, booking.minutes, booking.timeZone, language)}
+              {formatArrival(
+                new Date(booking.startsAt),
+                new Date(Date.parse(booking.startsAt) + booking.windowMinutes * 60_000),
+                booking.timeZone,
+                language,
+              )}
             </strong>
             <br />
             {text.form.notConfirmed}

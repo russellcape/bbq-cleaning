@@ -3,7 +3,7 @@ import type { Service } from '../../shared/services.ts';
 
 export type FieldErrors = Partial<Record<string, string>>;
 
-export type Booking = { startsAt: string; minutes: number; timeZone: string };
+export type Booking = { startsAt: string; windowMinutes: number; minutes: number; timeZone: string };
 
 type SendResult =
   | { errors: FieldErrors; booking?: undefined }
@@ -30,7 +30,12 @@ export async function sendRequest(
 }
 
 export type OpenDay = { date: string; times: string[] };
-export type Schedule = { timeZone: string; minutes: number; days: OpenDay[] };
+export type Schedule = {
+  timeZone: string;
+  minutes: number;
+  windowMinutes: number; // we arrive within this long after each time
+  days: OpenDay[];
+};
 
 export type Job = { service: Service; bbqSize: string; condition: string };
 

@@ -38,8 +38,8 @@ async function post(fields: object, language = 'fr-CA') {
 
 test('appointments are written the Quebec way', () => {
   assert.equal(
-    formatAppointment(new Date('2027-07-05T14:30:00Z'), 120, 'fr'),
-    'lundi 5 juillet 2027, 10 h 30 à 12 h 30',
+    formatAppointment(new Date('2027-07-05T12:00:00Z'), new Date('2027-07-05T14:00:00Z'), 'fr'),
+    'lundi 5 juillet 2027, arrivée entre 8 h et 10 h',
   );
 });
 
@@ -72,7 +72,7 @@ test('photo problems are explained in French', async () => {
 });
 
 test('the language is saved, and only the customer is written to in French', async () => {
-  const startsAt = openTimes(new Date(), 120, [])[10]!.times[3]!;
+  const startsAt = openTimes(new Date(), 120, [])[10]!.times[1]!;
   const booking = { address: '12 rue Test', bbqSize: 'small', condition: 'normal', startsAt };
   assert.equal((await post(booking)).status, 201);
   assert.equal((await api.db.select().from(requests))[0]!.language, 'fr');
@@ -81,7 +81,7 @@ test('the language is saved, and only the customer is written to in French', asy
   assert.equal(owner!.subject, 'New booking from Zoé Côté');
   assert.match(owner!.text, /Language: French/);
   assert.equal(receipt!.subject, 'Nous avons reçu votre demande de rendez-vous');
-  assert.ok(receipt!.text.includes(formatAppointment(new Date(startsAt), 120, 'fr')));
+  assert.ok(receipt!.text.includes('arrivée entre 11 h et 13 h'));
   assert.match(receipt!.text, /Taille du BBQ : Petit\nÉtat : Usage normal/);
 });
 
@@ -96,12 +96,14 @@ test('decisions are sent in French, with a link to the French site', () => {
     address: '12 rue Test',
     service: 'charcoal',
     language: 'fr',
-    startsAt: new Date('2030-05-01T13:00:00Z'),
-    endsAt: new Date('2030-05-01T15:00:00Z'),
+    startsAt: new Date('2030-05-01T12:00:00Z'),
+    endsAt: new Date('2030-05-01T14:00:00Z'),
+    minutes: 180,
   } as const;
   const declined = decisionEmail('declined', booking, null, mail);
   assert.equal(declined.subject, 'Nous ne pouvons pas venir à l’heure demandée');
-  assert.match(declined.text, /mercredi 1er mai 2030, 9 h 00 à 11 h 00/);
+  assert.match(declined.text, /mercredi 1er mai 2030, arrivée entre 8 h et 10 h/);
   assert.ok(declined.text.includes('https://bbq.example/?lang=fr#request'));
+  assert.match(decisionEmail('length', booking, null, mail).text, /Durée estimée : 3 heures/);
   assert.match(decisionEmail('confirmed', booking, null, mail).text, /Adresse :\n12 rue Test/);
 });

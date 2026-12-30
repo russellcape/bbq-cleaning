@@ -8,6 +8,7 @@ import { startApi, type TestApi } from './api.ts';
 type Body = {
   timeZone: string;
   minutes: number;
+  windowMinutes: number;
   days: OpenDay[];
   errors?: Record<string, string>;
 };
@@ -35,8 +36,9 @@ test('returns open days for the chosen size and condition', async () => {
   assert.equal(res.headers.get('cache-control'), 'no-store');
   assert.equal(body.timeZone, 'America/Toronto');
   assert.equal(body.minutes, 240);
+  assert.equal(body.windowMinutes, 120);
   assert.equal(body.days.length, 61);
-  assert.equal(body.days[10]!.times.length, 15);
+  assert.equal(body.days[10]!.times.length, 3);
 });
 
 test('pending and confirmed bookings take times away; declined and cancelled do not', async () => {
@@ -50,12 +52,12 @@ test('pending and confirmed bookings take times away; declined and cancelled do 
 
   for (const status of ['pending', 'confirmed', 'declined', 'cancelled'] as const) {
     await api.db.delete(bookings);
-    await api.db.insert(bookings).values({ requestId: request!.id, startsAt, endsAt, status });
+    await api.db.insert(bookings).values({ requestId: request!.id, startsAt, endsAt, minutes: 120, status });
     const { body } = await get(small);
     const times = body.days.find((d) => d.date === day.date)!.times;
     const holdsSlot = status === 'pending' || status === 'confirmed';
     assert.equal(times.includes(day.times[0]!), !holdsSlot, status);
-    assert.equal(times.length, holdsSlot ? 14 : 19, status);
+    assert.equal(times.length, holdsSlot ? 2 : 3, status);
     assert.doesNotMatch(JSON.stringify(body), /private/i);
   }
 });

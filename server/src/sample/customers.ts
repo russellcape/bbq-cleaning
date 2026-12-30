@@ -11,7 +11,7 @@ type SampleCustomer = Pick<
   sentDaysAgo: number;
   handled?: true;
   photos?: string[]; // files in ./photos
-  // Days from today, negative for the past.
+  // Days from today, negative for the past, and when the arrival window starts.
   booking?: { day: number; time: string; status: (typeof bookings.$inferSelect)['status'] };
 };
 
@@ -24,7 +24,7 @@ export const sampleCustomers: SampleCustomer[] = [
     condition: 'very_dirty',
     sentDaysAgo: 1,
     photos: ['front.jpg', 'grates.jpg'],
-    booking: { day: 4, time: '09:00', status: 'pending' },
+    booking: { day: 4, time: '08:00', status: 'pending' },
   },
   {
     name: 'Kevin Nguyen',
@@ -47,7 +47,7 @@ export const sampleCustomers: SampleCustomer[] = [
     bbqSize: 'large',
     condition: 'normal',
     sentDaysAgo: 5,
-    booking: { day: 3, time: '10:00', status: 'confirmed' },
+    booking: { day: 3, time: '08:00', status: 'confirmed' },
   },
   {
     name: 'Amina Diallo',
@@ -64,14 +64,14 @@ export const sampleCustomers: SampleCustomer[] = [
     message: 'Built-in gas barbecue, side burner, sink and two counters.',
     service: 'outdoor_kitchen',
     sentDaysAgo: 4,
-    booking: { day: 9, time: '09:30', status: 'confirmed' },
+    booking: { day: 9, time: '08:00', status: 'confirmed' },
   },
   {
     name: 'Priya Patel',
     address: '3410 boulevard Décarie',
     service: 'charcoal',
     sentDaysAgo: 14,
-    booking: { day: -5, time: '09:30', status: 'confirmed' },
+    booking: { day: -5, time: '11:00', status: 'confirmed' },
   },
   {
     name: 'Thomas Bélanger',
@@ -79,14 +79,14 @@ export const sampleCustomers: SampleCustomer[] = [
     bbqSize: 'large',
     condition: 'very_dirty',
     sentDaysAgo: 12,
-    booking: { day: -3, time: '13:00', status: 'cancelled' },
+    booking: { day: -3, time: '11:00', status: 'cancelled' },
   },
   {
     name: 'Emily Clarke',
     address: '612 avenue Victoria',
     service: 'gasket',
     sentDaysAgo: 8,
-    booking: { day: 3, time: '15:00', status: 'declined' },
+    booking: { day: 3, time: '14:00', status: 'declined' },
   },
   {
     name: 'Omar Haddad',

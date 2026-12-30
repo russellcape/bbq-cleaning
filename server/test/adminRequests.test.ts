@@ -35,6 +35,7 @@ beforeEach(async () => {
     requestId: 2,
     startsAt: new Date('2030-05-01T13:00:00Z'),
     endsAt: new Date('2030-05-01T15:00:00Z'),
+    minutes: 180,
   });
   await api.db.insert(photos).values({ requestId: 2, filename: FILE, originalName: 'x.jpg' });
 });
@@ -71,6 +72,7 @@ test('lists requests with their booking and photos', async () => {
     id: 1,
     startsAt: '2030-05-01T13:00:00.000Z',
     endsAt: '2030-05-01T15:00:00.000Z',
+    minutes: 180,
     status: 'pending',
   });
   assert.deepEqual([written.booking, written.photoIds, written.message], [null, [], 'Hello']);

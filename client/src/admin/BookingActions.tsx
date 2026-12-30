@@ -8,6 +8,7 @@ import {
   type CustomerRequest,
   type Decision,
 } from './api.ts';
+import { isOver } from './groupRequests.ts';
 import styles from './BookingActions.module.css';
 
 type Booking = NonNullable<CustomerRequest['booking']>;
@@ -34,8 +35,7 @@ export function BookingActions({ booking, name, minutes, onChange }: Props) {
   const [note, setNote] = useState('');
   const [tellCustomer, setTellCustomer] = useState(true);
 
-  const isOver = new Date(booking.endsAt) <= new Date();
-  if (isOver) return null;
+  if (isOver(booking)) return null;
 
   async function run(change: () => Promise<ChangeResult>, done: string) {
     if (busy) return;
@@ -67,7 +67,7 @@ export function BookingActions({ booking, name, minutes, onChange }: Props) {
 
       {isActive && (
         <div className={styles.length}>
-          <label htmlFor={`length-${booking.id}`}>Appointment length</label>
+          <label htmlFor={`length-${booking.id}`}>Estimated length</label>
           <select
             id={`length-${booking.id}`}
             className={styles.select}

@@ -5,7 +5,7 @@ import type { Database } from '../db/client.ts';
 import { bookings, daysOff, requests } from '../db/schema.ts';
 import { blankToNull, fieldErrors, optionalText } from '../requests/validation.ts';
 import { takeTurn, upcomingDaysOff } from '../schedule/bookings.ts';
-import { montrealDate } from '../schedule/openTimes.ts';
+import { latestFinish, montrealDate } from '../schedule/openTimes.ts';
 import { TIME_ZONE } from '../schedule/rules.ts';
 
 const MAX_DAYS = 366;
@@ -45,6 +45,7 @@ export function daysOffRoutes(db: Database) {
           name: requests.name,
           startsAt: bookings.startsAt,
           endsAt: bookings.endsAt,
+          minutes: bookings.minutes,
           status: bookings.status,
         })
         .from(bookings)
@@ -52,8 +53,12 @@ export function daysOffRoutes(db: Database) {
         .orderBy(bookings.startsAt),
     ]);
     const active = booked
-      .filter(({ status, endsAt }) => (status === 'pending' || status === 'confirmed') && endsAt > now)
-      .map(({ endsAt, ...booking }) => ({
+      .filter(
+        (booking) =>
+          (booking.status === 'pending' || booking.status === 'confirmed') &&
+          latestFinish(booking) > now.getTime(),
+      )
+      .map(({ endsAt, minutes, ...booking }) => ({
         ...booking,
         date: montrealDate(booking.startsAt).toString(),
       }));

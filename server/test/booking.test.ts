@@ -35,7 +35,7 @@ const at = (time: string, date = day) =>
 
 type Body = {
   errors?: Record<string, string>;
-  booking?: { startsAt: string; minutes: number; timeZone: string } | null;
+  booking?: { startsAt: string; minutes: number; windowMinutes: number; timeZone: string } | null;
 };
 
 async function send(fields: Record<string, string>, withPhoto = false) {
@@ -61,16 +61,18 @@ async function assertSaved(count: number) {
 }
 
 test('holds the chosen time as pending, together with the request and photo', async () => {
-  const res = await send({ startsAt: at('10:00'), bbqSize: 'medium' }, true);
+  const res = await send({ startsAt: at('11:00'), bbqSize: 'medium' }, true);
   assert.equal(res.status, 201);
-  assert.equal(new Date(res.body.booking!.startsAt).getTime(), new Date(at('10:00')).getTime());
-  assert.equal(res.body.booking!.startsAt.slice(0, 16), `${day}T10:00`);
+  assert.equal(new Date(res.body.booking!.startsAt).getTime(), new Date(at('11:00')).getTime());
+  assert.equal(res.body.booking!.startsAt.slice(0, 16), `${day}T11:00`);
   assert.equal(res.body.booking!.minutes, 180);
+  assert.equal(res.body.booking!.windowMinutes, 120);
 
   const [booking] = await api.db.select().from(bookings);
   assert.equal(booking!.requestId, 1);
   assert.equal(booking!.status, 'pending');
   assert.equal(booking!.endsAt.getTime(), new Date(at('13:00')).getTime());
+  assert.equal(booking!.minutes, 180);
   assert.equal(await api.db.$count(photos), 1);
   const [request] = await api.db.select().from(requests);
   assert.equal(request!.message, null);
@@ -84,7 +86,7 @@ test('a written request without a time makes no booking', async () => {
 });
 
 test('without a size and condition, a booking needs a message and holds 4 hours', async () => {
-  const other = { startsAt: at('10:00'), bbqSize: '', condition: '' };
+  const other = { startsAt: at('11:00'), bbqSize: '', condition: '' };
   const refused = await send({ ...other, address: '' });
   assert.equal(refused.status, 400);
   assert.deepEqual(Object.keys(refused.body.errors!).sort(), ['address', 'message']);
@@ -98,13 +100,13 @@ test('without a size and condition, a booking needs a message and holds 4 hours'
 });
 
 test('other services hold their own length and drop the BBQ details', async () => {
-  const gasket = await send({ service: 'gasket', startsAt: at('10:00'), bbqSize: 'large' });
+  const gasket = await send({ service: 'gasket', startsAt: at('08:00'), bbqSize: 'large' });
   assert.equal(gasket.status, 201);
   assert.equal(gasket.body.booking!.minutes, 60);
   const [saved] = await api.db.select().from(requests);
   assert.deepEqual([saved!.service, saved!.bbqSize, saved!.condition], ['gasket', null, null]);
 
-  const kitchen = { service: 'outdoor_kitchen', startsAt: at('11:30') };
+  const kitchen = { service: 'outdoor_kitchen', startsAt: at('11:00') };
   assert.deepEqual(Object.keys((await send(kitchen)).body.errors!), ['message']);
   const booked = await send({ ...kitchen, message: 'Two grills and a sink' });
   assert.equal(booked.body.booking!.minutes, 360);
@@ -114,7 +116,7 @@ test('other services hold their own length and drop the BBQ details', async () =
 
 test('refuses times that were never offered', async () => {
   const far = Temporal.PlainDate.from(day).add({ days: 60 }).toString();
-  const times = [at('08:30'), at('10:15'), at('18:30'), at('10:00', '2020-06-01'), at('10:00', far)];
+  const times = [at('07:00'), at('08:30'), at('17:00'), at('11:00', '2020-06-01'), at('11:00', far)];
   for (const startsAt of times) {
     const res = await send({ startsAt }, true);
     assert.equal(res.status, 409, startsAt);
@@ -127,24 +129,28 @@ test('refuses times that were never offered', async () => {
   assert.deepEqual(await readdir(api.uploadDir), []);
 });
 
-test('keeps travel time free between bookings', async () => {
-  assert.equal((await send({ startsAt: at('09:00') })).status, 201);
-  assert.equal((await send({ startsAt: at('10:00') })).status, 409);
-  assert.equal((await send({ startsAt: at('11:00') })).status, 409);
-  assert.equal((await send({ startsAt: at('11:30') })).status, 201);
+test('closes the windows a long job would make us late for', async () => {
+  const large = { bbqSize: 'large' };
+  assert.equal((await send({ ...large, startsAt: at('08:00') })).status, 201);
+  assert.equal((await send({ ...large, startsAt: at('08:00') })).status, 409);
+  assert.equal((await send({ ...large, startsAt: at('11:00') })).status, 201);
+  assert.equal((await send({ startsAt: at('14:00') })).status, 409);
   await assertSaved(2);
 });
 
 test('a declined booking can be booked again', async () => {
-  await send({ startsAt: at('09:00') });
+  await send({ startsAt: at('08:00') });
   await api.db.update(bookings).set({ status: 'declined' });
-  assert.equal((await send({ startsAt: at('09:00') })).status, 201);
+  assert.equal((await send({ startsAt: at('08:00') })).status, 201);
 });
 
 test('only one of many customers booking at once gets the time', async () => {
-  // 9:00 to 11:00 clash with each other, some only through travel time.
-  const starts = ['09:00', '11:00', '09:00', '11:00', '10:00', '09:30', '10:30', '09:00'];
-  const results = await Promise.all(starts.map((time) => send({ startsAt: at(time) }, true)));
+  // Two outdoor kitchens never fit in one day, even in different windows.
+  const starts = ['08:00', '11:00', '08:00', '11:00', '08:00', '11:00', '08:00', '11:00'];
+  const kitchen = { service: 'outdoor_kitchen', message: 'Two grills' };
+  const results = await Promise.all(
+    starts.map((time) => send({ ...kitchen, startsAt: at(time) }, true)),
+  );
   assert.deepEqual(results.map((r) => r.status).sort(), [201, ...Array(7).fill(409)]);
   await assertSaved(1);
   assert.equal(await api.db.$count(photos), 1);

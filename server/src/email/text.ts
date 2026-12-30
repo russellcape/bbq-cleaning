@@ -20,6 +20,7 @@ const en = {
     thanks: (business: string) => `Thank you for contacting ${business}. We received your request.`,
     next: 'We will review it and get back to you.',
   },
+  length: (hours: string) => `Estimated length: ${hours}`,
   holding: 'We are holding this time for you:',
   address: 'Address:',
   pickAnother: 'You are welcome to pick another time:',
@@ -43,8 +44,8 @@ const en = {
       intro: 'We are sorry, but we had to cancel your appointment:',
     },
     length: {
-      subject: 'Your appointment has a new finish time',
-      intro: 'Your appointment still starts at the same time, but its length has changed:',
+      subject: 'Your appointment has a new estimated length',
+      intro: 'We will still arrive in the same time window, but the estimated length has changed:',
     },
   },
 };
@@ -69,6 +70,7 @@ const fr: typeof en = {
     thanks: () => 'Merci d’avoir communiqué avec nous. Nous avons reçu votre demande.',
     next: 'Nous allons l’examiner et vous répondre.',
   },
+  length: (hours) => `Durée estimée : ${hours}`,
   holding: 'Nous vous réservons cette plage horaire :',
   address: 'Adresse :',
   pickAnother: 'Vous pouvez choisir une autre heure :',
@@ -92,8 +94,8 @@ const fr: typeof en = {
       intro: 'Nous sommes désolés, mais nous avons dû annuler votre rendez-vous :',
     },
     length: {
-      subject: 'Votre rendez-vous a une nouvelle heure de fin',
-      intro: 'Votre rendez-vous commence toujours à la même heure, mais sa durée a changé :',
+      subject: 'La durée estimée de votre rendez-vous a changé',
+      intro: 'Nous arriverons toujours dans la même plage horaire, mais la durée estimée a changé :',
     },
   },
 };

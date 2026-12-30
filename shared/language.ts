@@ -13,3 +13,27 @@ export function dayFormatter(options: Intl.DateTimeFormatOptions) {
   return (date: Date, language: Language) =>
     language === 'fr' ? fr.format(date).replace(/\s1(?=\s)/, '$&er') : en.format(date);
 }
+
+// Whole hours are written short: '8 a.m.' or '8 h'.
+function formatClock(moment: Date, timeZone: string, language: Language) {
+  const hasMinutes = moment.getUTCMinutes() !== 0;
+  const text = new Intl.DateTimeFormat(LOCALES[language], {
+    hour: 'numeric',
+    ...(hasMinutes && { minute: '2-digit' }),
+    timeZone,
+  }).format(moment);
+  return text.replace(/^0(?=\d)/, ''); // French alone gives '08 h'
+}
+
+export function formatTimeRange(from: Date, to: Date, timeZone: string, language: Language) {
+  const word = language === 'fr' ? 'à' : 'to';
+  return `${formatClock(from, timeZone, language)} ${word} ${formatClock(to, timeZone, language)}`;
+}
+
+export function formatArrival(from: Date, to: Date, timeZone: string, language: Language) {
+  const start = formatClock(from, timeZone, language);
+  const end = formatClock(to, timeZone, language);
+  return language === 'fr'
+    ? `arrivée entre ${start} et ${end}`
+    : `arrival between ${start} and ${end}`;
+}

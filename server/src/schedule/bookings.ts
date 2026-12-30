@@ -1,8 +1,8 @@
 import { and, eq, gt, gte, inArray, ne, sql } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import { bookings, daysOff } from '../db/schema.ts';
-import { closingTime, isFree, montrealDate, openTimes } from './openTimes.ts';
-import { TIME_ZONE } from './rules.ts';
+import { dayProblem, latestFinish, montrealDate, openTimes, visitsOn } from './openTimes.ts';
+import { rules, TIME_ZONE } from './rules.ts';
 
 export type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0];
 
@@ -10,12 +10,16 @@ export class TimeNotOpenError extends Error {}
 
 export const upcomingBookings = (db: Pick<Database, 'select'>, now: Date, exceptId = 0) =>
   db
-    .select({ startsAt: bookings.startsAt, endsAt: bookings.endsAt })
+    .select({
+      startsAt: bookings.startsAt,
+      endsAt: bookings.endsAt,
+      minutes: bookings.minutes,
+    })
     .from(bookings)
     .where(
       and(
         inArray(bookings.status, ['pending', 'confirmed']),
-        gt(bookings.endsAt, now),
+        gt(sql`${bookings.endsAt} + ${bookings.minutes} * interval '1 minute'`, now),
         ne(bookings.id, exceptId),
       ),
     );
@@ -35,7 +39,7 @@ const BOOKING_LOCK = 514;
 export const takeTurn = (tx: Transaction) =>
   tx.execute(sql`select pg_advisory_xact_lock(${BOOKING_LOCK})`);
 
-// Holds a time as pending, or throws TimeNotOpenError.
+// Holds a window as pending, or throws TimeNotOpenError.
 export async function holdTime(
   tx: Transaction,
   requestId: number,
@@ -44,15 +48,16 @@ export async function holdTime(
 ) {
   await takeTurn(tx);
   const now = new Date();
-  const busy = await upcomingBookings(tx, now);
-  const open = openTimes(now, minutes, busy, await upcomingDaysOff(tx, now))
+  const booked = await upcomingBookings(tx, now);
+  const open = openTimes(now, minutes, booked, await upcomingDaysOff(tx, now))
     .flatMap((day) => day.times)
     .find((time) => new Date(time).getTime() === startsAt.getTime());
   if (!open) throw new TimeNotOpenError();
 
-  const endsAt = new Date(startsAt.getTime() + minutes * 60_000);
-  await tx.insert(bookings).values({ requestId, startsAt, endsAt });
-  return { startsAt: open, minutes, timeZone: TIME_ZONE };
+  const { windowMinutes } = rules;
+  const endsAt = new Date(startsAt.getTime() + windowMinutes * 60_000);
+  await tx.insert(bookings).values({ requestId, startsAt, endsAt, minutes });
+  return { startsAt: open, windowMinutes, minutes, timeZone: TIME_ZONE };
 }
 
 export type Booking = typeof bookings.$inferSelect;
@@ -67,6 +72,13 @@ const ALLOWED: Record<Booking['status'], Decision[]> = {
   declined: ['confirmed'],
   cancelled: ['confirmed'],
 };
+
+// Whether a booking fits with the others that day.
+async function problemWith(tx: Transaction, booking: Booking, now: Date) {
+  const date = montrealDate(booking.startsAt);
+  const others = visitsOn(date, await upcomingBookings(tx, now, booking.id));
+  return dayProblem(date, [...others, booking]);
+}
 
 // Called with the booking before and after a change, inside its transaction.
 type OnChange = (tx: Transaction, after: Booking, before: Booking) => Promise<void>;
@@ -83,7 +95,7 @@ function changeBooking(
     const [booking] = await tx.select().from(bookings).where(eq(bookings.id, id));
     if (!booking) return false;
     const now = new Date();
-    if (booking.endsAt <= now) throw new BookingChangeError('This appointment is already over.');
+    if (latestFinish(booking) <= now.getTime()) throw new BookingChangeError('This appointment is already over.');
     const [updated] = await tx
       .update(bookings)
       .set(await change(tx, booking, now))
@@ -104,8 +116,7 @@ export const decide = (db: Database, id: number, status: Decision, onChange: OnC
       }
       const reopens = booking.status === 'declined' || booking.status === 'cancelled';
       if (reopens) {
-        const others = await upcomingBookings(tx, now, id);
-        if (!isFree(booking.startsAt.getTime(), booking.endsAt.getTime(), others)) {
+        if (await problemWith(tx, booking, now)) {
           throw new BookingChangeError('Another booking has taken this time since then.');
         }
       }
@@ -127,17 +138,14 @@ export const changeLength = (
       if (booking.status !== 'pending' && booking.status !== 'confirmed') {
         throw new BookingChangeError(`This booking is already ${booking.status}.`);
       }
-      const start = booking.startsAt.getTime();
-      const end = start + minutes * 60_000;
-      if (end > closingTime(montrealDate(booking.startsAt))) {
-        throw new BookingChangeError('That would run past closing time.');
+      const problem = await problemWith(tx, { ...booking, minutes }, now);
+      if (problem === 'closing') {
+        throw new BookingChangeError('The day would run past closing time.');
       }
-      if (!isFree(start, end, await upcomingBookings(tx, now, id))) {
-        throw new BookingChangeError(
-          'That would run into the next booking or the travel time before it.',
-        );
+      if (problem === 'late') {
+        throw new BookingChangeError('That would make you late for the next booking.');
       }
-      return { endsAt: new Date(end) };
+      return { minutes };
     },
     onChange,
   );

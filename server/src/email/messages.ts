@@ -1,6 +1,6 @@
 import { business } from '../../../shared/business.ts';
-import { dayFormatter, LOCALES, type Language } from '../../../shared/language.ts';
-import { SERVICES, type Service } from '../../../shared/services.ts';
+import { dayFormatter, formatArrival, type Language } from '../../../shared/language.ts';
+import { formatHours, SERVICES, type Service } from '../../../shared/services.ts';
 import type { requests } from '../db/schema.ts';
 import { TIME_ZONE } from '../schedule/rules.ts';
 import { emailText } from './text.ts';
@@ -16,7 +16,7 @@ type Details = Pick<
 export type NewRequest = {
   details: Details;
   photoCount: number;
-  booking: { startsAt: string; minutes: number } | null;
+  booking: { startsAt: string; windowMinutes: number; minutes: number } | null;
 };
 
 const formatDay = dayFormatter({
@@ -26,20 +26,17 @@ const formatDay = dayFormatter({
   year: 'numeric',
   timeZone: TIME_ZONE,
 });
-const formatTime = (date: Date, language: Language) =>
-  new Intl.DateTimeFormat(LOCALES[language], {
-    hour: 'numeric',
-    minute: '2-digit',
-    timeZone: TIME_ZONE,
-  }).format(date);
-
-export function formatAppointment(startsAt: Date, minutes: number, language: Language = 'en') {
-  const endsAt = new Date(startsAt.getTime() + minutes * 60_000);
-  const to = language === 'fr' ? 'à' : 'to';
-  const text = `${formatDay(startsAt, language)}, ${formatTime(startsAt, language)} ${to} ${formatTime(endsAt, language)}`;
+export function formatAppointment(startsAt: Date, endsAt: Date, language: Language = 'en') {
+  const text = `${formatDay(startsAt, language)}, ${formatArrival(startsAt, endsAt, TIME_ZONE, language)}`;
   // Plain spaces only: some email programs show the special ones as boxes.
   return text.replace(/\s/g, ' ');
 }
+
+const windowOf = (booking: NonNullable<NewRequest['booking']>, language: Language) => {
+  const startsAt = new Date(booking.startsAt);
+  const endsAt = new Date(startsAt.getTime() + booking.windowMinutes * 60_000);
+  return formatAppointment(startsAt, endsAt, language);
+};
 
 const oneLine = (text: string) => text.replace(/\s+/g, ' ');
 
@@ -63,13 +60,13 @@ const choices = ({ details, photoCount }: NewRequest, language: Language) => {
 // The owner reads English, whatever language the customer uses.
 export function ownerAlert(request: NewRequest, { ownerEmail, siteUrl }: MailSettings): Message {
   const { details, booking } = request;
-  const time = booking && formatAppointment(new Date(booking.startsAt), booking.minutes);
+  const time = booking && windowOf(booking, 'en');
   return {
     to: ownerEmail,
     replyTo: details.email,
     subject: `${booking ? 'New booking' : 'New request'} from ${oneLine(details.name)}`,
     text: paragraphs(
-      time ? `${time}\nThis time is held until you confirm or decline it.` : 'No appointment time.',
+      time ? `${time}\nEstimated length: ${formatHours(booking.minutes)}\nThis time is held until you confirm or decline it.` : 'No appointment time.',
       [
         `Name: ${details.name}`,
         `Phone: ${details.phone}`,
@@ -101,7 +98,7 @@ export function customerReceipt(request: NewRequest, { ownerEmail }: MailSetting
       text.hello,
       receipt.thanks(name),
       booking &&
-        `${text.holding}\n${formatAppointment(new Date(booking.startsAt), booking.minutes, language)}`,
+        `${text.holding}\n${windowOf(booking, language)}`,
       receipt.next,
       choices(request, language).join('\n'),
       text.toChange(business.phone),
@@ -117,6 +114,7 @@ export type DecidedBooking = {
   language: Language;
   startsAt: Date;
   endsAt: Date;
+  minutes: number;
 };
 
 type Change = keyof (typeof emailText)['en']['decisions'];
@@ -124,13 +122,13 @@ type Change = keyof (typeof emailText)['en']['decisions'];
 // Tells the customer what the owner decided. The note is the owner's own text.
 export function decisionEmail(
   change: Change,
-  { email, address, service, language, startsAt, endsAt }: DecidedBooking,
+  { email, address, service, language, startsAt, endsAt, minutes }: DecidedBooking,
   note: string | null,
   { ownerEmail, siteUrl }: MailSettings,
 ): Message {
   const text = emailText[language];
-  const minutes = (endsAt.getTime() - startsAt.getTime()) / 60_000;
-  const time = `${SERVICES[language][service]}\n${formatAppointment(startsAt, minutes, language)}`;
+  const time = `${SERVICES[language][service]}\n${formatAppointment(startsAt, endsAt, language)}`;
+  const length = change === 'length' && `\n${text.length(formatHours(minutes, language))}`;
   const { subject, intro } = text.decisions[change];
 
   // Customers who lost their time can pick another. The others learn where we go.
@@ -147,6 +145,6 @@ export function decisionEmail(
     to: email,
     replyTo: ownerEmail,
     subject,
-    text: paragraphs(text.hello, `${intro}\n${time}`, ...rest, business[language].name),
+    text: paragraphs(text.hello, `${intro}\n${time}${length || ''}`, ...rest, business[language].name),
   };
 }

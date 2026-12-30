@@ -10,8 +10,8 @@ let api: TestApi;
 let cookie: string;
 
 const inDays = (days: number) => montrealDate(new Date()).add({ days }).toString();
-const nineOn = (date: string) =>
-  Temporal.PlainDateTime.from(`${date}T09:00`).toZonedDateTime('America/Toronto');
+const eightOn = (date: string) =>
+  Temporal.PlainDateTime.from(`${date}T08:00`).toZonedDateTime('America/Toronto');
 
 before(async () => {
   api = await startApi('days_off', PASSWORD);
@@ -50,7 +50,7 @@ async function timesOn(date: string) {
 
 async function bookOnline(date: string, name = 'Alex') {
   const form = new FormData();
-  const startsAt = nineOn(date).toString({ timeZoneName: 'never' });
+  const startsAt = eightOn(date).toString({ timeZoneName: 'never' });
   const values = { name, email: 'a@example.com', phone: '514-555-1234', address: '1 rue A' };
   for (const [key, value] of Object.entries({ ...values, bbqSize: 'small', condition: 'normal', startsAt })) {
     form.append(key, value);
@@ -77,9 +77,9 @@ test('needs a signed-in owner', async () => {
 
 test('blocks a day for customers, then opens it again', async () => {
   assert.equal((await block(inDays(10), '', 'Secret holiday')).status, 201);
-  assert.equal(await timesOn(inDays(9)), 19);
+  assert.equal(await timesOn(inDays(9)), 3);
   assert.equal(await timesOn(inDays(10)), 0);
-  assert.equal(await timesOn(inDays(11)), 19);
+  assert.equal(await timesOn(inDays(11)), 3);
   assert.equal(await bookOnline(inDays(10)), 409);
   assert.equal(await bookOnline(inDays(11)), 201);
 

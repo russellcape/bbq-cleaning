@@ -1,4 +1,4 @@
-import { dayFormatter, LOCALES, type Language } from '../../shared/language.ts';
+import { dayFormatter, type Language } from '../../shared/language.ts';
 
 // Calendar dates are 'YYYY-MM-DD' and months 'YYYY-MM'. They are read as UTC so
 // the customer's own time zone can never shift them to another day.
@@ -41,22 +41,6 @@ export function weeksOf(month: string): (string | null)[][] {
   }
   while (cells.length % 7 !== 0) cells.push(null);
   return Array.from({ length: cells.length / 7 }, (_, i) => cells.slice(i * 7, i * 7 + 7));
-}
-
-export function formatTimeRange(
-  start: string,
-  minutes: number,
-  timeZone: string,
-  language: Language = 'en',
-) {
-  const formatter = new Intl.DateTimeFormat(LOCALES[language], {
-    hour: 'numeric',
-    minute: '2-digit',
-    timeZone,
-  });
-  const from = new Date(start);
-  const to = new Date(from.getTime() + minutes * 60_000);
-  return `${formatter.format(from)} ${language === 'fr' ? 'à' : 'to'} ${formatter.format(to)}`;
 }
 
 // For exact moments, such as '2027-01-11T14:00:00.000Z'.

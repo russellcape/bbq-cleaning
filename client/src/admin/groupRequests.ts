@@ -1,5 +1,11 @@
 import type { CustomerRequest } from './api.ts';
 
+// Even when arriving at the end of the window.
+export const isOver = (
+  { endsAt, minutes }: NonNullable<CustomerRequest['booking']>,
+  now = new Date(),
+) => Date.parse(endsAt) + minutes * 60_000 <= now.getTime();
+
 const startOf = (request: CustomerRequest) => request.booking?.startsAt ?? '';
 
 export function groupRequests(requests: CustomerRequest[], now = new Date()) {
@@ -10,10 +16,10 @@ export function groupRequests(requests: CustomerRequest[], now = new Date()) {
 
   for (const request of requests) {
     const { booking } = request;
-    const isOver = booking !== null && new Date(booking.endsAt) <= now;
+    const over = booking !== null && isOver(booking, now);
     if (!booking) (request.handledAt ? closed : written).push(request);
-    else if (booking.status === 'pending' && !isOver) pending.push(request);
-    else if (booking.status === 'confirmed' && !isOver) upcoming.push(request);
+    else if (booking.status === 'pending' && !over) pending.push(request);
+    else if (booking.status === 'confirmed' && !over) upcoming.push(request);
     else closed.push(request);
   }
 
@@ -33,12 +39,12 @@ export function groupRequests(requests: CustomerRequest[], now = new Date()) {
 
 export function statusOf({ booking, handledAt }: CustomerRequest, now = new Date()) {
   if (!booking) return handledAt ? 'Handled' : 'Written request';
-  const isOver = new Date(booking.endsAt) <= now;
+  const over = isOver(booking, now);
   switch (booking.status) {
     case 'pending':
-      return isOver ? 'Never confirmed' : 'Waiting for you';
+      return over ? 'Never confirmed' : 'Waiting for you';
     case 'confirmed':
-      return isOver ? 'Done' : 'Confirmed';
+      return over ? 'Done' : 'Confirmed';
     case 'declined':
       return 'Declined';
     case 'cancelled':

@@ -28,10 +28,13 @@ beforeEach(async () => {
 
 const at = (time: string, day = '2030-05-01') => new Date(`${day}T${time}:00-04:00`);
 
-async function book(from: string, to: string, status: Status = 'pending', day?: string) {
+// Books an arrival window of two hours.
+async function book(from: string, hours = 2, status: Status = 'pending', day?: string) {
+  const startsAt = at(from, day);
+  const endsAt = new Date(startsAt.getTime() + 2 * 3_600_000);
   const [row] = await api.db
     .insert(bookings)
-    .values({ requestId: 1, startsAt: at(from, day), endsAt: at(to, day), status })
+    .values({ requestId: 1, startsAt, endsAt, minutes: hours * 60, status })
     .returning();
   return row!.id;
 }
@@ -53,7 +56,7 @@ const load = async (id: number) =>
   (await api.db.select().from(bookings).where(eq(bookings.id, id)))[0]!;
 
 test('needs a signed-in owner', async () => {
-  const id = await book('09:00', '11:00');
+  const id = await book('08:00');
   assert.equal((await put(`${id}/status`, { status: 'confirmed' }, '')).status, 401);
   assert.equal((await put(`${id}/length`, { minutes: 180 }, '')).status, 401);
   assert.equal((await load(id)).status, 'pending');
@@ -70,7 +73,7 @@ test('allows only sensible decisions', async () => {
   for (const from of ['pending', 'confirmed', 'declined', 'cancelled'] as const) {
     for (const to of ['confirmed', 'declined', 'cancelled'] as const) {
       await api.db.delete(bookings);
-      const id = await book('09:00', '11:00', from);
+      const id = await book('08:00', 2, from);
       const ok = allowed.some(([a, b]) => a === from && b === to);
       assert.equal((await decide(id, to)).status, ok ? 200 : 409, `${from} to ${to}`);
       assert.equal((await load(id)).status, ok ? to : from);
@@ -78,42 +81,48 @@ test('allows only sensible decisions', async () => {
   }
 });
 
-test('a closed booking can return only if its time and travel are still free', async () => {
-  const id = await book('09:00', '11:00', 'declined');
-  const other = await book('11:00', '13:00');
+test('a closed booking can return only if the day still has room', async () => {
+  const id = await book('08:00', 2, 'declined');
+  const sameWindow = await book('08:00');
   const refused = await decide(id, 'confirmed');
   assert.equal(refused.status, 409);
   assert.match(refused.message, /taken this time/);
-  await decide(other, 'declined');
+  await decide(sameWindow, 'declined');
   assert.equal((await decide(id, 'confirmed')).status, 200);
+
+  await lengthen(id, 4);
+  const midday = await book('11:00', 4, 'cancelled');
+  await book('14:00');
+  assert.equal((await decide(midday, 'confirmed')).status, 409, 'late for the afternoon');
 });
 
-test('changes the length when there is room', async () => {
-  const id = await book('09:00', '11:00');
-  await book('13:30', '15:30', 'confirmed');
-  assert.equal((await lengthen(id, 4)).status, 200);
-  assert.equal((await load(id)).endsAt.getTime(), at('13:00').getTime());
+test('changes the length without moving the window', async () => {
+  const id = await book('08:00');
+  await book('14:00', 2, 'confirmed');
+  assert.equal((await lengthen(id, 6)).status, 200);
+  const booking = await load(id);
+  assert.equal(booking.minutes, 360);
+  assert.equal(booking.endsAt.getTime(), at('10:00').getTime());
   assert.equal((await lengthen(id, 2)).status, 200);
-  assert.equal((await load(id)).endsAt.getTime(), at('11:00').getTime());
+  assert.equal((await load(id)).minutes, 120);
 });
 
-test('refuses a length that hits closing time, a booking or travel time', async () => {
-  const late = await book('17:00', '19:00');
-  assert.equal((await lengthen(late, 3)).status, 200);
-  assert.match((await lengthen(late, 4)).message, /closing time/);
+test('refuses a length that runs past closing or makes the next job late', async () => {
+  const late = await book('14:00');
+  assert.equal((await lengthen(late, 6)).status, 200);
+  assert.match((await lengthen(late, 7)).message, /closing time/);
 
-  const early = await book('09:00', '11:00');
-  await book('12:00', '14:00');
-  const refused = await lengthen(early, 3); // ends exactly when the next begins
+  const early = await book('08:00');
+  const refused = await lengthen(early, 8);
   assert.equal(refused.status, 409);
-  assert.match(refused.message, /travel time/);
-  assert.equal((await load(early)).endsAt.getTime(), at('11:00').getTime());
+  assert.match(refused.message, /late for the next booking/);
+  assert.equal((await load(early)).minutes, 120);
 });
 
 test('refuses closed, past and unknown bookings, and bad input', async () => {
-  const declined = await book('09:00', '11:00', 'declined');
+  const declined = await book('08:00', 2, 'declined');
   assert.equal((await lengthen(declined, 3)).status, 409);
-  const past = await book('09:00', '11:00', 'pending', '2020-05-01');
+  const past = await book('08:00', 2, 'pending', '2020-05-01');
   assert.match((await decide(past, 'confirmed')).message, /already over/);
   for (const id of [999, 'abc']) assert.equal((await decide(id, 'confirmed')).status, 404);
   assert.equal((await decide(declined, 'pending')).status, 400);
@@ -122,8 +131,8 @@ test('refuses closed, past and unknown bookings, and bad input', async () => {
 
 test('two bookings cannot both grow into the same time', async () => {
   // Restoring one and lengthening the other would clash, so only one may win.
-  const first = await book('09:00', '11:00');
-  const second = await book('12:00', '14:00', 'cancelled');
-  const results = await Promise.all([lengthen(first, 3), decide(second, 'confirmed')]);
+  const first = await book('08:00');
+  const second = await book('11:00', 2, 'cancelled');
+  const results = await Promise.all([lengthen(first, 6), decide(second, 'confirmed')]);
   assert.deepEqual(results.map((r) => r.status).sort(), [200, 409]);
 });

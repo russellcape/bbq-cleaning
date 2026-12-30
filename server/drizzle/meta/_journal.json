@@ -71,6 +71,13 @@
       "when": 1798657175163,
       "tag": "0009_language",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798661726792,
+      "tag": "0010_arrival_windows",
+      "breakpoints": true
     }
   ]
 }

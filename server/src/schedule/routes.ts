@@ -3,7 +3,7 @@ import type { Database } from '../db/client.ts';
 import { fieldErrors, parseJob } from '../requests/validation.ts';
 import { upcomingBookings, upcomingDaysOff } from './bookings.ts';
 import { openTimes } from './openTimes.ts';
-import { jobMinutes, TIME_ZONE } from './rules.ts';
+import { jobMinutes, rules, TIME_ZONE } from './rules.ts';
 
 export function scheduleRoutes(db: Database) {
   const router = Router();
@@ -17,13 +17,18 @@ export function scheduleRoutes(db: Database) {
     }
     const now = new Date();
     const minutes = jobMinutes(input.data);
-    const [busy, daysOff] = await Promise.all([
+    const [booked, daysOff] = await Promise.all([
       upcomingBookings(db, now),
       upcomingDaysOff(db, now),
     ]);
 
     res.set('Cache-Control', 'no-store');
-    res.json({ timeZone: TIME_ZONE, minutes, days: openTimes(now, minutes, busy, daysOff) });
+    res.json({
+      timeZone: TIME_ZONE,
+      minutes,
+      windowMinutes: rules.windowMinutes,
+      days: openTimes(now, minutes, booked, daysOff),
+    });
   });
 
   return router;

@@ -43,7 +43,14 @@ export type CustomerRequest = {
   createdAt: string;
   handledAt: string | null;
   photoIds: number[];
-  booking: { id: number; startsAt: string; endsAt: string; status: BookingStatus } | null;
+  booking: {
+    id: number;
+    // The arrival window.
+    startsAt: string;
+    endsAt: string;
+    minutes: number; // estimated length
+    status: BookingStatus;
+  } | null;
 };
 
 export type RequestList = { timeZone: string; requests: CustomerRequest[] };

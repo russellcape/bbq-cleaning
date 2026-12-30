@@ -7,7 +7,7 @@ import { sql } from 'drizzle-orm';
 import type pg from 'pg';
 import type { Database } from '../src/db/client.ts';
 import { bookings, emails, photos, requests } from '../src/db/schema.ts';
-import { closingTime, isFree, montrealDate } from '../src/schedule/openTimes.ts';
+import { closingTime, dayProblem, latestFinish, montrealDate, visitsOn } from '../src/schedule/openTimes.ts';
 import { addSampleData, clearSampleData, NotEmptyError } from '../src/sample/sample.ts';
 import { openTestDatabase } from './database.ts';
 
@@ -39,11 +39,11 @@ test('sample bookings follow the booking rules on any date', async () => {
     const rows = await db.select().from(bookings);
     const active = rows.filter((b) => b.status === 'pending' || b.status === 'confirmed');
     for (const booking of active) {
-      const others = active.filter((other) => other !== booking);
-      assert.ok(isFree(booking.startsAt.getTime(), booking.endsAt.getTime(), others), day);
+      const date = montrealDate(booking.startsAt);
+      assert.equal(dayProblem(date, visitsOn(date, active)), null, day);
     }
-    for (const { startsAt, endsAt, createdAt } of rows) {
-      assert.ok(endsAt.getTime() <= closingTime(montrealDate(startsAt)), day);
+    for (const { startsAt, endsAt, minutes, createdAt } of rows) {
+      assert.ok(latestFinish({ endsAt, minutes }) <= closingTime(montrealDate(startsAt)), day);
       assert.ok(createdAt < startsAt, day);
     }
     await clearSampleData(db, dir);
@@ -64,7 +64,7 @@ test('clearing removes every sample entry and keeps everything else', async () =
   const [mine] = await db.insert(requests).values(real).returning();
   const startsAt = new Date('2030-05-01T13:00:00Z');
   const endsAt = new Date('2030-05-01T15:00:00Z');
-  await db.insert(bookings).values({ requestId: mine!.id, startsAt, endsAt });
+  await db.insert(bookings).values({ requestId: mine!.id, startsAt, endsAt, minutes: 120 });
   const email = { subject: 'Hello', text: 'Hello' };
   await db.insert(emails).values([
     { ...email, to: 'customer1@sample.example' },

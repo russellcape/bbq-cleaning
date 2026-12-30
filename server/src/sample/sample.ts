@@ -7,7 +7,7 @@ import type { Database } from '../db/client.ts';
 import { bookings, emails, photos, requests } from '../db/schema.ts';
 import { takeTurn } from '../schedule/bookings.ts';
 import { montrealDate } from '../schedule/openTimes.ts';
-import { jobMinutes, TIME_ZONE } from '../schedule/rules.ts';
+import { jobMinutes, rules, TIME_ZONE } from '../schedule/rules.ts';
 import { SAMPLE_DOMAIN, sampleCustomers } from './customers.ts';
 
 const PHOTOS = fileURLToPath(new URL('./photos', import.meta.url));
@@ -60,7 +60,8 @@ export async function addSampleData(db: Database, uploadDir: string, now = new D
           await tx.insert(bookings).values({
             requestId,
             startsAt: new Date(start.epochMilliseconds),
-            endsAt: new Date(start.add({ minutes }).epochMilliseconds),
+            endsAt: new Date(start.add({ minutes: rules.windowMinutes }).epochMilliseconds),
+            minutes,
             status: booking.status,
             createdAt: sentAt,
           });

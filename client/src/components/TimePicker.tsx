@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
+import { formatArrival, formatTimeRange } from '../../../shared/language.ts';
 import { formatHours } from '../../../shared/services.ts';
 import { getOpenTimes, type Job, type Schedule } from '../api.ts';
-import { capitalize, formatDay, formatTimeRange } from '../dates.ts';
+import { formatDay } from '../dates.ts';
 import { useLanguage } from '../i18n/language.tsx';
 import { Calendar } from './Calendar.tsx';
 import styles from './TimePicker.module.css';
@@ -76,7 +77,11 @@ export function TimePicker({
       );
     }
 
-    const { days, minutes, timeZone } = result.schedule;
+    const { days, minutes, windowMinutes, timeZone } = result.schedule;
+    const windowOf = (start: string) => {
+      const from = new Date(start);
+      return [from, new Date(from.getTime() + windowMinutes * 60_000)] as const;
+    };
     const day = days.find((d) => d.date === date && d.times.length > 0);
     const chosenDay = value && days.find((d) => d.times.includes(value));
 
@@ -95,7 +100,7 @@ export function TimePicker({
           {day && (
             <div role="group" aria-labelledby="times-title" className={styles.times}>
               <p id="times-title" className={styles.day}>
-                {capitalize(formatDay(day.date, language))}
+                {text.time.arrivalOn(formatDay(day.date, language))}
               </p>
               <ul className={styles.list}>
                 {day.times.map((start) => (
@@ -106,7 +111,7 @@ export function TimePicker({
                       aria-pressed={start === value}
                       onClick={() => pick(start)}
                     >
-                      {formatTimeRange(start, minutes, timeZone, language)}
+                      {formatTimeRange(...windowOf(start), timeZone, language)}
                     </button>
                   </li>
                 ))}
@@ -120,7 +125,7 @@ export function TimePicker({
               {text.time.yours}{' '}
               <strong>
                 {formatDay(chosenDay.date, language)},{' '}
-                {formatTimeRange(value, minutes, timeZone, language)}
+                {formatArrival(...windowOf(value), timeZone, language)}
               </strong>
             </>
           )}

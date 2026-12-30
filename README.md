@@ -34,7 +34,7 @@ A booking website for a barbecue cleaning service. Customers describe their barb
 
 ## How it works
 
-**No double bookings.** A new booking holds its time right away, even before the owner confirms it. PostgreSQL itself refuses overlapping appointments through an [exclusion constraint](server/drizzle), so two customers who send the same time at the same moment cannot both get it. The server also keeps 30 minutes free between appointments for travel.
+**No double bookings.** A new booking holds its time right away, even before the owner confirms it. PostgreSQL itself refuses overlapping appointments through an [exclusion constraint](server/drizzle), so two customers who send the same time at the same moment cannot both get it. Customers pick an arrival window rather than an exact time, and each window takes one customer. The server also goes through the day in order, with 30 minutes of travel between jobs, and closes a window when the job before it could make the owner late.
 
 **Correct times all year.** Opening hours are worked out in Montreal time with the `Temporal` API, including on days when the clocks change.
 

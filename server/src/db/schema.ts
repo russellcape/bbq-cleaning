@@ -92,13 +92,16 @@ export const bookings = pgTable(
     requestId: integer('request_id')
       .notNull()
       .references(() => requests.id, { onDelete: 'cascade' }),
+    // The window in which we arrive, not when the work starts and ends.
     startsAt: timestamp('starts_at', { withTimezone: true }).notNull(),
     endsAt: timestamp('ends_at', { withTimezone: true }).notNull(),
+    minutes: integer().notNull(), // how long the work should take
     status: bookingStatus().notNull().default('pending'),
     createdAt: createdAt(),
   },
   (t) => [
     index('bookings_request_id_idx').on(t.requestId),
     check('bookings_ends_after_start', sql`${t.endsAt} > ${t.startsAt}`),
+    check('bookings_minutes_positive', sql`${t.minutes} > 0`),
   ],
 );

@@ -23,8 +23,9 @@
   line-height: 1.2;
 }
 
+/* May be a little wider than the small drawing and still stay centered. */
 .text {
-  margin: 0;
+  margin: 0 -0.5rem;
 }
 
 .note {

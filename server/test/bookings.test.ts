@@ -33,7 +33,7 @@ const at = (hour: number, day = '2027-05-01') =>
 async function book(start: number, end: number, day?: string) {
   const [row] = await db
     .insert(bookings)
-    .values({ requestId, startsAt: at(start, day), endsAt: at(end, day) })
+    .values({ requestId, startsAt: at(start, day), endsAt: at(end, day), minutes: 120 })
     .returning();
   return row!.id;
 }
@@ -83,7 +83,7 @@ test('declining or cancelling frees the slot', async () => {
   }
 });
 
-test('a booking can be lengthened only into free time', async () => {
+test('a window can be widened only into free time', async () => {
   const id = await book(9, 11);
   await book(13, 15);
   const extend = (end: number) =>
@@ -95,12 +95,12 @@ test('a booking can be lengthened only into free time', async () => {
 test('invalid dates, times and unknown requests are rejected', async () => {
   await assert.rejects(book(11, 9), failsWith('23514'));
   await assert.rejects(
-    db.insert(bookings).values({ requestId: 999, startsAt: at(9), endsAt: at(11) }),
+    db.insert(bookings).values({ requestId: 999, startsAt: at(9), endsAt: at(11), minutes: 120 }),
     failsWith('23503'),
   );
   await assert.rejects(
-    db.execute(sql`insert into bookings (request_id, starts_at, ends_at)
-      values (${requestId}, '2027-02-30 09:00-05', '2027-02-30 11:00-05')`),
+    db.execute(sql`insert into bookings (request_id, starts_at, ends_at, minutes)
+      values (${requestId}, '2027-02-30 09:00-05', '2027-02-30 11:00-05', 120)`),
     failsWith('22008'),
   );
 });
@@ -120,7 +120,7 @@ test('a second request waits for an unfinished one, then is refused', async () =
   try {
     await first.query('begin');
     await first.query(
-      'insert into bookings (request_id, starts_at, ends_at) values ($1, $2, $3)',
+      'insert into bookings (request_id, starts_at, ends_at, minutes) values ($1, $2, $3, 120)',
       [requestId, at(9), at(11)],
     );
     let settled = false;

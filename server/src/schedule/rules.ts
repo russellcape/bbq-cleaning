@@ -7,9 +7,10 @@ type Condition = (typeof bbqCondition.enumValues)[number];
 export const TIME_ZONE = 'America/Toronto'; // Montreal's time zone
 
 export const rules = {
-  opens: Temporal.PlainTime.from('09:00'),
+  // Customers pick a window, and we arrive at some point during it.
+  windowStarts: ['08:00', '11:00', '14:00'].map((time) => Temporal.PlainTime.from(time)),
+  windowMinutes: 120,
   closes: Temporal.PlainTime.from('20:00'), // jobs must finish by then
-  startEveryMinutes: 30,
   travelMinutes: 30, // kept free between two appointments
   noticeHours: 24,
   daysAhead: 60,
