@@ -1,16 +1,20 @@
 import { sql } from 'drizzle-orm';
 import express, { type ErrorRequestHandler } from 'express';
+import { rateLimit } from 'express-rate-limit';
+import helmet from 'helmet';
 import { adminRoutes } from './admin/routes.ts';
 import type { Database } from './db/client.ts';
 import type { MailSettings } from './email/messages.ts';
+import { logError } from './logError.ts';
 import { requestRoutes } from './requests/routes.ts';
 import { scheduleRoutes } from './schedule/routes.ts';
+import { website } from './website.ts';
 
 // Never send internal error details to the browser.
 const handleError: ErrorRequestHandler = (err, _req, res, next) => {
   if (res.headersSent) return next(err);
   const status = err.status >= 400 && err.status < 500 ? err.status : 500;
-  if (status === 500) console.error(err);
+  if (status === 500) logError('Request failed:', err);
   const message =
     status === 413
       ? 'Your request is too large.'
@@ -25,11 +29,41 @@ type Options = {
   uploadDir: string;
   adminPasswordHash?: string | undefined;
   mail?: MailSettings | null; // no emails are queued without it
+  requestsPerHour?: number; // from one visitor
+  clientDir?: string | undefined; // the built site, when this server also serves the pages
+  // How many proxies the host puts in front of the server. If this is wrong,
+  // all visitors look like one, or can pretend to be someone else.
+  proxies?: number;
 };
 
-export function createApp({ db, uploadDir, adminPasswordHash, mail = null }: Options) {
+// Pages may only load the site's own files, and other sites cannot embed them.
+const securityHeaders = helmet({
+  contentSecurityPolicy: {
+    useDefaults: false,
+    directives: {
+      defaultSrc: ["'self'"],
+      imgSrc: ["'self'", 'blob:', 'data:'], // blob: shows photo previews
+      objectSrc: ["'none'"],
+      baseUri: ["'none'"],
+      formAction: ["'self'"],
+      frameAncestors: ["'none'"],
+    },
+  },
+  xFrameOptions: { action: 'deny' },
+});
+
+export function createApp({
+  db,
+  uploadDir,
+  adminPasswordHash,
+  mail = null,
+  requestsPerHour = 5,
+  clientDir,
+  proxies = 0,
+}: Options) {
   const app = express();
-  app.disable('x-powered-by');
+  app.set('trust proxy', proxies);
+  app.use(securityHeaders);
   app.use(express.json({ limit: '20kb' }));
 
   app.get('/api/health', async (_req, res) => {
@@ -37,14 +71,22 @@ export function createApp({ db, uploadDir, adminPasswordHash, mail = null }: Opt
       await db.execute(sql`select 1`);
       res.json({ ok: true });
     } catch (err) {
-      console.error('Health check failed:', err);
+      logError('Health check failed:', err);
       res.status(503).json({ ok: false });
     }
   });
 
-  app.use('/api/requests', requestRoutes(db, uploadDir, mail));
-  app.use('/api/schedule', scheduleRoutes(db));
+  app.use('/api/requests', requestRoutes(db, uploadDir, mail, requestsPerHour));
+  app.use(
+    '/api/schedule',
+    rateLimit({ windowMs: 60_000, limit: 60, standardHeaders: true, legacyHeaders: false }),
+    scheduleRoutes(db),
+  );
   app.use('/api/admin', adminRoutes(db, uploadDir, adminPasswordHash, mail));
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ errors: { form: 'We could not find that.' } });
+  });
+  if (clientDir) app.use(website(clientDir));
   app.use(handleError);
 
   return app;

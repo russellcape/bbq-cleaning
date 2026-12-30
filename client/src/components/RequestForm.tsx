@@ -151,6 +151,14 @@ export function RequestForm() {
         />
       </div>
 
+      {/* A trap for spam programs. People and screen readers never meet it. */}
+      <div className={styles.trap} aria-hidden="true">
+        <label>
+          Leave this empty
+          <input type="text" name="website" tabIndex={-1} autoComplete="off" />
+        </label>
+      </div>
+
       <div className={styles.wide}>
         <button type="submit" className={buttons.primary} aria-disabled={sending}>
           {sending ? 'Sending…' : 'Send request'}

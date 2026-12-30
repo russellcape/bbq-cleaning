@@ -1,6 +1,7 @@
 import { and, asc, eq, isNull, lt, lte, sql } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
 import { emails } from '../db/schema.ts';
+import { logError } from '../logError.ts';
 import type { Message, Send } from './transport.ts';
 
 const MINUTE = 60_000;
@@ -80,7 +81,7 @@ export function startOutbox(db: Database, send: Send, everyMs = 5_000) {
     try {
       await sendDueEmails(db, send);
     } catch (err) {
-      console.error('Could not check the outbox:', err);
+      logError('Could not check the outbox:', err);
     }
     setTimeout(check, everyMs).unref();
   };

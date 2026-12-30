@@ -18,6 +18,14 @@
   border-radius: 0.25rem;
 }
 
+.trap {
+  position: absolute;
+  left: -100vw;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
 .thanks {
   max-width: 48rem;
 }

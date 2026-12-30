@@ -1,9 +1,13 @@
 import { z } from 'zod';
 import { bbqCondition, bbqSize } from '../db/schema.ts';
 
+// The database cannot store the invisible null character.
+const withoutNulls = (value: string) => value.replaceAll('\0', '');
+
 const required = (label: string, max: number) =>
   z
     .string({ error: `Enter your ${label}.` })
+    .overwrite(withoutNulls)
     .trim()
     .min(1, `Enter your ${label}.`)
     .max(max, `Keep your ${label} under ${max} characters.`);
@@ -17,6 +21,7 @@ export const optionalText = (label: string, max: number) =>
     blankToNull,
     z
       .string({ error: `Enter a valid ${label}.` })
+      .overwrite(withoutNulls)
       .trim()
       .max(max, `Keep your ${label} under ${max} characters.`)
       .nullable(),

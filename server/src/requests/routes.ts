@@ -3,6 +3,7 @@ import type { Database } from '../db/client.ts';
 import { photos, requests } from '../db/schema.ts';
 import { customerReceipt, ownerAlert, type MailSettings } from '../email/messages.ts';
 import { queueEmail } from '../email/outbox.ts';
+import { limitRequests, refuseBots } from './limits.ts';
 import {
   deletePhotos,
   processPhotos,
@@ -15,10 +16,17 @@ import { holdTime, TimeNotOpenError } from '../schedule/bookings.ts';
 import { cleaningMinutes } from '../schedule/rules.ts';
 import { fieldErrors, parseRequest } from './validation.ts';
 
-export function requestRoutes(db: Database, uploadDir: string, mail: MailSettings | null) {
+export function requestRoutes(
+  db: Database,
+  uploadDir: string,
+  mail: MailSettings | null,
+  requestsPerHour: number,
+) {
   const router = Router();
 
-  router.post('/', receivePhotos, async (req, res) => {
+  router.post('/', limitRequests(requestsPerHour), receivePhotos, refuseBots);
+
+  router.post('/', async (req, res) => {
     const input = parseRequest(req.body);
     if (!input.success) {
       res.status(400).json({ errors: fieldErrors(input.error) });

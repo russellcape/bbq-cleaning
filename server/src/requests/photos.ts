@@ -53,11 +53,19 @@ export class UnreadablePhotoError extends Error {}
 
 export type ProcessedPhoto = { filename: string; originalName: string; data: Buffer };
 
+// Large photos need a lot of memory, so customers take turns.
+let lastTurn: Promise<unknown> = Promise.resolve();
+export function processPhotos(files: Express.Multer.File[]) {
+  const turn = lastTurn.then(() => processAll(files));
+  lastTurn = turn.catch(() => {});
+  return turn;
+}
+
 // Re-encoding shrinks the photo and drops hidden details such as GPS location.
-export async function processPhotos(files: Express.Multer.File[]) {
+async function processAll(files: Express.Multer.File[]) {
   const photos: ProcessedPhoto[] = [];
   for (const file of files) {
-    const originalName = file.originalname.slice(0, 200);
+    const originalName = file.originalname.replaceAll('\0', '').slice(0, 200);
     try {
       const data = await sharp(file.buffer, { limitInputPixels: 100_000_000 })
         .autoOrient()

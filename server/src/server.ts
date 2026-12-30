@@ -22,10 +22,14 @@ if (!mail) console.warn('Email is not set up, so no notifications are sent. See 
 
 const adminPasswordHash = process.env.ADMIN_PASSWORD_HASH;
 
-createApp({ db, uploadDir, adminPasswordHash, mail }).listen(PORT, HOST, (err) => {
+const isLive = process.env.NODE_ENV === 'production';
+const clientDir = isLive ? fileURLToPath(new URL('../../client/dist', import.meta.url)) : undefined;
+const proxies = Number(process.env.TRUST_PROXIES) || 0;
+
+createApp({ db, uploadDir, adminPasswordHash, mail, clientDir, proxies }).listen(PORT, HOST, (err) => {
   if (err) {
     console.error(`Could not start the server: ${err.message}`);
     process.exit(1);
   }
-  console.log(`API running at http://${HOST}:${PORT}`);
+  console.log(`${isLive ? 'Site' : 'API'} running at http://${HOST}:${PORT}`);
 });
