@@ -1,6 +1,6 @@
 # BBQ Cleaning Service
 
-A booking website for a barbecue cleaning service. Customers describe their barbecue, add photos and pick an open time. The owner reviews each request on a private admin page, and both sides are kept up to date by email.
+A booking website for a barbecue cleaning service. Customers describe their barbecue, add photos and pick an arrival window. The owner reviews each request on a private admin page, and both sides are kept up to date by email.
 
 ![Home page](docs/home.png)
 
@@ -9,19 +9,19 @@ A booking website for a barbecue cleaning service. Customers describe their barb
 **For customers**
 - Choose a service: a regular barbecue, a charcoal barbecue, a gasket replacement or an outdoor kitchen
 - Send a written request, with up to 5 photos
-- Pick from times that are really open, based on how long the job should take
+- Pick a day and a two-hour arrival window, from those that are really open
 - Read the site and get emails in English or Quebec French
 - Get an email when the request arrives, and another when it is confirmed, declined, cancelled or changed
 
 **For the owner**
 - See new requests, upcoming appointments and past ones in one list
 - Confirm, decline or cancel a booking, with an optional note to the customer
-- Change how long a cleaning takes after seeing the photos
+- Adjust the estimated length of a job after seeing the photos
 - Block days off
 
-| Choosing a time, in French | Reviewing requests |
+| Choosing an arrival window, in French | Reviewing requests |
 | --- | --- |
-| ![Calendar with open times, in French](docs/calendar.png) | ![Admin page with a request and its photos](docs/admin.png) |
+| ![Calendar with arrival windows, in French](docs/calendar.png) | ![Admin page with a request and its photos](docs/admin.png) |
 
 ## Tech stack
 
@@ -34,7 +34,9 @@ A booking website for a barbecue cleaning service. Customers describe their barb
 
 ## How it works
 
-**No double bookings.** A new booking holds its time right away, even before the owner confirms it. PostgreSQL itself refuses overlapping appointments through an [exclusion constraint](server/drizzle), so two customers who send the same time at the same moment cannot both get it. Customers pick an arrival window rather than an exact time, and each window takes one customer. The server also goes through the day in order, with 30 minutes of travel between jobs, and closes a window when the job before it could make the owner late.
+**No double bookings.** A new booking holds its arrival window right away, even before the owner confirms it. PostgreSQL itself refuses overlapping windows through an [exclusion constraint](server/drizzle), so two customers who pick the same one at the same moment cannot both get it.
+
+**Days that work.** The server goes through each day's jobs in order, using their estimated lengths and 30 minutes of travel in between. It only offers a window if the owner can reach every customer on time and finish by closing.
 
 **Correct times all year.** Opening hours are worked out in Montreal time with the `Temporal` API, including on days when the clocks change.
 
