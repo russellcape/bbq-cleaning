@@ -43,6 +43,13 @@
       "when": 1798650688758,
       "tag": "0005_days_off",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798650921389,
+      "tag": "0006_emails",
+      "breakpoints": true
     }
   ]
 }

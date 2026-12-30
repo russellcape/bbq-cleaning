@@ -59,6 +59,24 @@ export const daysOff = pgTable(
   (t) => [check('days_off_ends_after_start', sql`${t.endsOn} >= ${t.startsOn}`)],
 );
 
+// Outbox: emails wait here until they are sent, so none is lost if sending fails.
+export const emails = pgTable(
+  'emails',
+  {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    to: text().notNull(),
+    subject: text().notNull(),
+    text: text().notNull(),
+    replyTo: text('reply_to'),
+    attempts: integer().notNull().default(0),
+    nextAttemptAt: timestamp('next_attempt_at', { withTimezone: true }).notNull().defaultNow(),
+    sentAt: timestamp('sent_at', { withTimezone: true }),
+    lastError: text('last_error'),
+    createdAt: createdAt(),
+  },
+  (t) => [index('emails_waiting_idx').on(t.nextAttemptAt).where(sql`${t.sentAt} is null`)],
+);
+
 // Overlaps are blocked by the bookings_no_overlap constraint, which Drizzle
 // cannot describe here. It is defined in the bookings_no_overlap migration.
 export const bookings = pgTable(

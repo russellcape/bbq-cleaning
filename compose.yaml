@@ -16,5 +16,13 @@ services:
       timeout: 3s
       retries: 20
 
+  # Catches every email in development. Read them at http://127.0.0.1:8025
+  mail:
+    image: axllent/mailpit:v1.35.1
+    container_name: bbq-mail
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+
 volumes:
   bbq-db-data:
