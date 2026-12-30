@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import type { RequestHandler } from 'express';
 import multer from 'multer';
 import sharp from 'sharp';
+import { languageOf, requestText, type RequestText } from './text.ts';
 
 const MAX_PHOTOS = 5;
 const MAX_PHOTO_MB = 10;
@@ -30,26 +31,34 @@ const upload = multer({
   },
 }).array('photos', MAX_PHOTOS);
 
-const uploadError = (err: multer.MulterError) => {
+const uploadError = (err: multer.MulterError, text: RequestText) => {
   switch (err.code) {
     case 'LIMIT_FILE_SIZE':
-      return { photos: `Each photo must be ${MAX_PHOTO_MB} MB or smaller.` };
+      return { photos: text.photoTooLarge(MAX_PHOTO_MB) };
     case 'LIMIT_FILE_COUNT':
     case 'LIMIT_UNEXPECTED_FILE':
-      return { photos: `You can add up to ${MAX_PHOTOS} photos.` };
+      return { photos: text.tooManyPhotos(MAX_PHOTOS) };
     default:
-      return { form: 'We could not read your request.' };
+      return { form: text.unreadable };
   }
 };
 
 export const receivePhotos: RequestHandler = (req, res, next) => {
   upload(req, res, (err: unknown) => {
-    if (err instanceof multer.MulterError) res.status(400).json({ errors: uploadError(err) });
-    else next(err);
+    if (err instanceof multer.MulterError) {
+      res.status(400).json({ errors: uploadError(err, requestText[languageOf(res)]) });
+    } else next(err);
   });
 };
 
-export class UnreadablePhotoError extends Error {}
+export class UnreadablePhotoError extends Error {
+  originalName: string;
+
+  constructor(originalName: string) {
+    super('Unreadable photo');
+    this.originalName = originalName;
+  }
+}
 
 export type ProcessedPhoto = { filename: string; originalName: string; data: Buffer };
 
@@ -75,9 +84,7 @@ async function processAll(files: Express.Multer.File[]) {
         .toBuffer();
       photos.push({ filename: `${randomUUID()}.jpg`, originalName, data });
     } catch {
-      throw new UnreadablePhotoError(
-        `We could not open “${originalName}”. Use a JPEG, PNG or WebP photo.`,
-      );
+      throw new UnreadablePhotoError(originalName);
     }
   }
   return photos;

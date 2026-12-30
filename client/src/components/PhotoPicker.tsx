@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
+import type { Text } from '../i18n/en.ts';
+import { useLanguage } from '../i18n/language.tsx';
 import styles from './PhotoPicker.module.css';
 
 const MAX_PHOTOS = 5;
@@ -7,11 +9,15 @@ const TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 type Photo = { file: File; preview: string };
 
+// Kept as a function, so it follows a change of language.
+type Problem = { describe: (text: Text['photos']) => string };
+
 type Props = { error: string | undefined; onChange: (files: File[]) => void };
 
 export function PhotoPicker({ error, onChange }: Props) {
+  const { optional, photos: text } = useLanguage().text;
   const [photos, setPhotos] = useState<Photo[]>([]);
-  const [problem, setProblem] = useState<string>();
+  const [problem, setProblem] = useState<Problem>();
   const input = useRef<HTMLInputElement>(null);
   const latest = useRef(photos);
 
@@ -22,9 +28,9 @@ export function PhotoPicker({ error, onChange }: Props) {
   // Free the previews' memory when the form goes away.
   useEffect(() => () => latest.current.forEach((p) => URL.revokeObjectURL(p.preview)), []);
 
-  function update(next: Photo[], message?: string) {
+  function update(next: Photo[], problem?: Problem) {
     setPhotos(next);
-    setProblem(message);
+    setProblem(problem);
     onChange(next.map((p) => p.file));
   }
 
@@ -33,25 +39,25 @@ export function PhotoPicker({ error, onChange }: Props) {
     // Lets the customer pick the same file again after removing it.
     event.target.value = '';
 
-    let message: string | undefined;
+    let problem: Problem | undefined;
     const accepted = chosen.filter((file) => {
       if (!TYPES.includes(file.type)) {
-        message = `“${file.name}” is not a JPEG, PNG or WebP photo.`;
+        problem = { describe: (text) => text.wrongType(file.name) };
         return false;
       }
       if (file.size > MAX_PHOTO_MB * 1024 * 1024) {
-        message = `“${file.name}” is larger than ${MAX_PHOTO_MB} MB.`;
+        problem = { describe: (text) => text.tooLarge(file.name, MAX_PHOTO_MB) };
         return false;
       }
       return true;
     });
     const room = MAX_PHOTOS - photos.length;
-    if (accepted.length > room) message = `You can add up to ${MAX_PHOTOS} photos.`;
+    if (accepted.length > room) problem = { describe: (text) => text.tooMany(MAX_PHOTOS) };
 
     const added = accepted
       .slice(0, room)
       .map((file) => ({ file, preview: URL.createObjectURL(file) }));
-    update([...photos, ...added], message);
+    update([...photos, ...added], problem);
   }
 
   function remove(photo: Photo) {
@@ -60,15 +66,15 @@ export function PhotoPicker({ error, onChange }: Props) {
     input.current?.focus();
   }
 
-  const shown = problem ?? error;
+  const shown = problem?.describe(text) ?? error;
 
   return (
     <div>
       <span className={styles.label}>
-        Photos <span className={styles.optional}>(optional)</span>
+        {text.label} <span className={styles.optional}>{optional}</span>
       </span>
       <p id="photos-hint" className={styles.hint}>
-        Up to {MAX_PHOTOS} photos, {MAX_PHOTO_MB} MB each.
+        {text.hint(MAX_PHOTOS, MAX_PHOTO_MB)}
       </p>
 
       {photos.length > 0 && (
@@ -80,9 +86,9 @@ export function PhotoPicker({ error, onChange }: Props) {
                 type="button"
                 className={styles.remove}
                 onClick={() => remove(photo)}
-                aria-label={`Remove ${photo.file.name}`}
+                aria-label={text.removeNamed(photo.file.name)}
               >
-                Remove
+                {text.remove}
               </button>
             </li>
           ))}
@@ -100,7 +106,7 @@ export function PhotoPicker({ error, onChange }: Props) {
           aria-invalid={Boolean(shown)}
           aria-describedby={shown ? 'photos-hint photos-error' : 'photos-hint'}
         />
-        Add photos
+        {text.add}
       </label>
       {shown && (
         <p id="photos-error" role="alert" className={styles.error}>

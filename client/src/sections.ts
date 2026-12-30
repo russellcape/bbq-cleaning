@@ -4,14 +4,16 @@ import { Contact } from './components/Contact.tsx';
 import { HowItWorks } from './components/HowItWorks.tsx';
 import { RequestForm } from './components/RequestForm.tsx';
 import { Services } from './components/Services.tsx';
+import type { Text } from './i18n/en.ts';
 
-type PageSection = { id: string; title: string; menuTitle?: string; Content: ComponentType };
+type PageSection = { id: keyof Text['sections']; Content: ComponentType };
 
-// Page sections in order. The header navigation is built from this list.
+// Page sections in order. The header navigation is built from this list, and
+// their titles are in the i18n folder.
 export const sections: PageSection[] = [
-  { id: 'services', title: 'Services', Content: Services },
-  { id: 'how-it-works', title: 'How it works', Content: HowItWorks },
-  { id: 'sizes', title: 'BBQ sizes', menuTitle: 'Sizes', Content: BbqSizes },
-  { id: 'request', title: 'Request a cleaning', menuTitle: 'Request', Content: RequestForm },
-  { id: 'contact', title: 'Contact', Content: Contact },
+  { id: 'services', Content: Services },
+  { id: 'how-it-works', Content: HowItWorks },
+  { id: 'sizes', Content: BbqSizes },
+  { id: 'request', Content: RequestForm },
+  { id: 'contact', Content: Contact },
 ];

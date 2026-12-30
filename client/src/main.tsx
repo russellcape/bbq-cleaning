@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import '@fontsource-variable/source-sans-3';
 import './index.css';
 import { App } from './App.tsx';
+import { LanguageProvider } from './i18n/language.tsx';
 
 // Loaded only when needed, so customers never download the admin page.
 const AdminApp = lazy(() => import('./admin/AdminApp.tsx'));
@@ -18,7 +19,9 @@ createRoot(root).render(
         <AdminApp />
       </Suspense>
     ) : (
-      <App />
+      <LanguageProvider>
+        <App />
+      </LanguageProvider>
     )}
   </StrictMode>,
 );

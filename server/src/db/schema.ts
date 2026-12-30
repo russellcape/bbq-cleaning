@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { check, date, index, integer, pgEnum, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
 
+export const language = pgEnum('language', ['en', 'fr']);
 export const service = pgEnum('service', ['bbq', 'charcoal', 'gasket', 'outdoor_kitchen']);
 export const bbqSize = pgEnum('bbq_size', ['small', 'medium', 'large']);
 export const bbqCondition = pgEnum('bbq_condition', ['normal', 'very_dirty']);
@@ -20,6 +21,8 @@ export const requests = pgTable('requests', {
   phone: text().notNull(),
   address: text(),
   message: text(),
+  // What the customer was reading. Emails to them are written in it.
+  language: language().notNull().default('en'),
   service: service().notNull().default('bbq'),
   // Only for the 'bbq' service.
   bbqSize: bbqSize('bbq_size'),

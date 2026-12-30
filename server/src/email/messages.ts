@@ -1,14 +1,16 @@
 import { business } from '../../../shared/business.ts';
+import { dayFormatter, LOCALES, type Language } from '../../../shared/language.ts';
 import { SERVICES, type Service } from '../../../shared/services.ts';
 import type { requests } from '../db/schema.ts';
 import { TIME_ZONE } from '../schedule/rules.ts';
+import { emailText } from './text.ts';
 import type { Message } from './transport.ts';
 
 export type MailSettings = { ownerEmail: string; siteUrl: string };
 
 type Details = Pick<
   typeof requests.$inferSelect,
-  'name' | 'email' | 'phone' | 'address' | 'message' | 'service' | 'bbqSize' | 'condition'
+  'name' | 'email' | 'phone' | 'address' | 'message' | 'language' | 'service' | 'bbqSize' | 'condition'
 >;
 
 export type NewRequest = {
@@ -17,20 +19,26 @@ export type NewRequest = {
   booking: { startsAt: string; minutes: number } | null;
 };
 
-const SIZES = { small: 'Small', medium: 'Medium', large: 'Large' };
-const CONDITIONS = { normal: 'Normal use', very_dirty: 'Very dirty' };
+const formatDay = dayFormatter({
+  weekday: 'long',
+  month: 'long',
+  day: 'numeric',
+  year: 'numeric',
+  timeZone: TIME_ZONE,
+});
+const formatTime = (date: Date, language: Language) =>
+  new Intl.DateTimeFormat(LOCALES[language], {
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZone: TIME_ZONE,
+  }).format(date);
 
-const format = (options: Intl.DateTimeFormatOptions) => {
-  const formatter = new Intl.DateTimeFormat('en-CA', { ...options, timeZone: TIME_ZONE });
-  // Plain spaces only: some email programs show the special ones as boxes.
-  return (date: Date) => formatter.format(date).replace(/\s/g, ' ');
-};
-const formatDay = format({ weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
-const formatTime = format({ hour: 'numeric', minute: '2-digit' });
-
-export function formatAppointment(startsAt: Date, minutes: number) {
+export function formatAppointment(startsAt: Date, minutes: number, language: Language = 'en') {
   const endsAt = new Date(startsAt.getTime() + minutes * 60_000);
-  return `${formatDay(startsAt)}, ${formatTime(startsAt)} to ${formatTime(endsAt)}`;
+  const to = language === 'fr' ? 'à' : 'to';
+  const text = `${formatDay(startsAt, language)}, ${formatTime(startsAt, language)} ${to} ${formatTime(endsAt, language)}`;
+  // Plain spaces only: some email programs show the special ones as boxes.
+  return text.replace(/\s/g, ' ');
 }
 
 const oneLine = (text: string) => text.replace(/\s+/g, ' ');
@@ -38,17 +46,21 @@ const oneLine = (text: string) => text.replace(/\s+/g, ' ');
 // Lines separated by blank lines, leaving out the parts that do not apply.
 const paragraphs = (...parts: (string | false | null)[]) => parts.filter(Boolean).join('\n\n');
 
-const choices = ({ details, photoCount }: NewRequest) => [
-  `Service: ${SERVICES[details.service]}`,
-  ...(details.service === 'bbq'
-    ? [
-        `BBQ size: ${details.bbqSize ? SIZES[details.bbqSize] : 'Not given'}`,
-        `Condition: ${details.condition ? CONDITIONS[details.condition] : 'Not given'}`,
-      ]
-    : []),
-  `Photos: ${photoCount}`,
-];
+const choices = ({ details, photoCount }: NewRequest, language: Language) => {
+  const text = emailText[language];
+  return [
+    text.service(SERVICES[language][details.service]),
+    ...(details.service === 'bbq'
+      ? [
+          text.size(details.bbqSize ? text.sizes[details.bbqSize] : text.notGiven),
+          text.condition(details.condition ? text.conditions[details.condition] : text.notGiven),
+        ]
+      : []),
+    text.photos(photoCount),
+  ];
+};
 
+// The owner reads English, whatever language the customer uses.
 export function ownerAlert(request: NewRequest, { ownerEmail, siteUrl }: MailSettings): Message {
   const { details, booking } = request;
   const time = booking && formatAppointment(new Date(booking.startsAt), booking.minutes);
@@ -63,7 +75,8 @@ export function ownerAlert(request: NewRequest, { ownerEmail, siteUrl }: MailSet
         `Phone: ${details.phone}`,
         `Email: ${details.email}`,
         `Address: ${details.address ?? 'Not given'}`,
-        ...choices(request),
+        `Language: ${details.language === 'fr' ? 'French' : 'English'}`,
+        ...choices(request, 'en'),
       ].join('\n'),
       details.message && `Message:\n${details.message}`,
       `See it on your admin page:\n${siteUrl}/admin`,
@@ -76,21 +89,23 @@ export function ownerAlert(request: NewRequest, { ownerEmail, siteUrl }: MailSet
 // text such as the name or message, or it could be used to send spam to others.
 export function customerReceipt(request: NewRequest, { ownerEmail }: MailSettings): Message {
   const { details, booking } = request;
+  const { language } = details;
+  const text = emailText[language];
+  const { name } = business[language];
+  const receipt = booking ? text.bookingReceipt : text.requestReceipt;
   return {
     to: details.email,
     replyTo: ownerEmail,
-    subject: `We received your ${booking ? 'booking request' : 'request'}`,
+    subject: receipt.subject,
     text: paragraphs(
-      'Hello,',
-      `Thank you for contacting ${business.name}. We received your ${booking ? 'booking request' : 'request'}.`,
+      text.hello,
+      receipt.thanks(name),
       booking &&
-        `We are holding this time for you:\n${formatAppointment(new Date(booking.startsAt), booking.minutes)}`,
-      booking
-        ? 'This appointment is not confirmed yet. We will review your request and get back to you.'
-        : 'We will review it and get back to you.',
-      choices(request).join('\n'),
-      `Need to change something? Reply to this email or call ${business.phone}.`,
-      business.name,
+        `${text.holding}\n${formatAppointment(new Date(booking.startsAt), booking.minutes, language)}`,
+      receipt.next,
+      choices(request, language).join('\n'),
+      text.toChange(business.phone),
+      name,
     ),
   };
 }
@@ -99,57 +114,39 @@ export type DecidedBooking = {
   email: string;
   address: string | null;
   service: Service;
+  language: Language;
   startsAt: Date;
   endsAt: Date;
 };
 
-type Change = 'confirmed' | 'declined' | 'cancelled' | 'length';
+type Change = keyof (typeof emailText)['en']['decisions'];
 
 // Tells the customer what the owner decided. The note is the owner's own text.
 export function decisionEmail(
   change: Change,
-  { email, address, service, startsAt, endsAt }: DecidedBooking,
+  { email, address, service, language, startsAt, endsAt }: DecidedBooking,
   note: string | null,
   { ownerEmail, siteUrl }: MailSettings,
 ): Message {
-  const time = `${SERVICES[service]}\n${formatAppointment(startsAt, (endsAt.getTime() - startsAt.getTime()) / 60_000)}`;
-  const pickAnother = `You are welcome to pick another time:\n${siteUrl}/#request`;
-  const contact = `Any questions? Reply to this email or call ${business.phone}.`;
-  const changeOrCancel = `Need to change or cancel? Reply to this email or call ${business.phone}.`;
-  const where = address && `Address:\n${address}`;
+  const text = emailText[language];
+  const minutes = (endsAt.getTime() - startsAt.getTime()) / 60_000;
+  const time = `${SERVICES[language][service]}\n${formatAppointment(startsAt, minutes, language)}`;
+  const { subject, intro } = text.decisions[change];
 
-  const { subject, parts } = {
-    confirmed: {
-      subject: 'Your appointment is confirmed',
-      parts: [`Your appointment is confirmed:\n${time}`, where, changeOrCancel],
-    },
-    declined: {
-      subject: 'We cannot make the time you asked for',
-      parts: [
-        `Thank you for your booking request. Unfortunately, we cannot come at this time:\n${time}`,
-        note,
-        pickAnother,
-        contact,
-      ],
-    },
-    cancelled: {
-      subject: 'Your appointment is cancelled',
-      parts: [`We are sorry, but we had to cancel your appointment:\n${time}`, note, pickAnother, contact],
-    },
-    length: {
-      subject: 'Your appointment has a new finish time',
-      parts: [
-        `Your appointment still starts at the same time, but its length has changed:\n${time}`,
-        where,
-        changeOrCancel,
-      ],
-    },
-  }[change];
+  // Customers who lost their time can pick another. The others learn where we go.
+  const rest =
+    change === 'declined' || change === 'cancelled'
+      ? [
+          note,
+          `${text.pickAnother}\n${siteUrl}/${language === 'fr' ? '?lang=fr' : ''}#request`,
+          text.questions(business.phone),
+        ]
+      : [address && `${text.address}\n${address}`, text.toChangeOrCancel(business.phone)];
 
   return {
     to: email,
     replyTo: ownerEmail,
     subject,
-    text: paragraphs('Hello,', ...parts, business.name),
+    text: paragraphs(text.hello, `${intro}\n${time}`, ...rest, business[language].name),
   };
 }

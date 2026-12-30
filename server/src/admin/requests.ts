@@ -61,7 +61,12 @@ export function adminRequestRoutes(db: Database, uploadDir: string, mail: MailSe
     settings: MailSettings,
   ) {
     const [request] = await tx
-      .select({ email: requests.email, address: requests.address, service: requests.service })
+      .select({
+        email: requests.email,
+        address: requests.address,
+        service: requests.service,
+        language: requests.language,
+      })
       .from(requests)
       .where(eq(requests.id, booking.requestId));
     await queueEmail(tx, decisionEmail(change, { ...booking, ...request! }, note, settings));

@@ -1,10 +1,7 @@
+import { LOCALES, type Language } from '../../shared/language.ts';
 import type { Service } from '../../shared/services.ts';
 
 export type FieldErrors = Partial<Record<string, string>>;
-
-const FAILED: FieldErrors = {
-  form: 'We could not send your request. Please try again, or call us instead.',
-};
 
 export type Booking = { startsAt: string; minutes: number; timeZone: string };
 
@@ -12,14 +9,23 @@ type SendResult =
   | { errors: FieldErrors; booking?: undefined }
   | { errors: null; booking: Booking | null };
 
-export async function sendRequest(data: FormData): Promise<SendResult> {
+// The server writes its messages and emails to the customer in this language.
+export async function sendRequest(
+  data: FormData,
+  language: Language,
+  failed: string,
+): Promise<SendResult> {
   try {
-    const res = await fetch('/api/requests', { method: 'POST', body: data });
+    const res = await fetch('/api/requests', {
+      method: 'POST',
+      headers: { 'Accept-Language': LOCALES[language] },
+      body: data,
+    });
     const body = (await res.json()) as { errors?: FieldErrors; booking?: Booking | null };
     if (res.ok) return { errors: null, booking: body.booking ?? null };
-    return { errors: body.errors ?? FAILED };
+    return { errors: body.errors ?? { form: failed } };
   } catch {
-    return { errors: FAILED };
+    return { errors: { form: failed } };
   }
 }
 

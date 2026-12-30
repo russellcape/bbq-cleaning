@@ -20,7 +20,7 @@ export default function AdminApp() {
   const [errors, setErrors] = useState<FieldErrors>({});
 
   useEffect(() => {
-    document.title = `Admin | ${business.name}`;
+    document.title = `Admin | ${business.en.name}`;
     getSession().then((session) => {
       setStatus(session.signedIn ? 'signedIn' : 'signedOut');
       setErrors(session.errors);
@@ -48,7 +48,7 @@ export default function AdminApp() {
       <header className={styles.header}>
         <div className={styles.inner}>
           <a className={styles.name} href="/">
-            {business.name}
+            {business.en.name}
           </a>
           {status === 'signedIn' && (
             <nav aria-label="Admin" className={styles.nav}>

@@ -1,3 +1,4 @@
+import type { Language } from '../../../shared/language.ts';
 import type { Service } from '../../../shared/services.ts';
 import type { FieldErrors } from '../api.ts';
 
@@ -35,6 +36,7 @@ export type CustomerRequest = {
   phone: string;
   address: string | null;
   message: string | null;
+  language: Language;
   service: Service;
   bbqSize: 'small' | 'medium' | 'large' | null;
   condition: 'normal' | 'very_dirty' | null;

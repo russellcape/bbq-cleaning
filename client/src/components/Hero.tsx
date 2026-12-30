@@ -1,18 +1,21 @@
 import { business } from '../../../shared/business.ts';
+import { useLanguage } from '../i18n/language.tsx';
 import styles from './Hero.module.css';
 
 export function Hero() {
+  const { language, text } = useLanguage();
+
   return (
     <section className={styles.hero}>
       <div className={styles.inner}>
-        <h1 className={styles.title}>{business.name}</h1>
-        <p className={styles.tagline}>{business.tagline}</p>
+        <h1 className={styles.title}>{business[language].name}</h1>
+        <p className={styles.tagline}>{business[language].tagline}</p>
         <div className={styles.actions}>
           <a className={styles.primary} href="#request">
-            Request a cleaning
+            {text.requestCleaning}
           </a>
           <a className={styles.call} href={business.phoneHref}>
-            Call {business.phone}
+            {text.call(business.phone)}
           </a>
         </div>
       </div>

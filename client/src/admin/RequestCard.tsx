@@ -8,6 +8,7 @@ import { statusOf } from './groupRequests.ts';
 import styles from './RequestCard.module.css';
 
 const SIZES = { small: 'Small', medium: 'Medium', large: 'Large' };
+const LANGUAGE_NAMES = { en: 'English', fr: 'French' };
 const CONDITIONS = { normal: 'Normal use', very_dirty: 'Very dirty' };
 
 type Props = {
@@ -26,8 +27,9 @@ export function RequestCard({ request, timeZone, startOpen, onChange }: Props) {
   const details: [string, ReactNode][] = [
     ['Phone', <a href={`tel:+1${request.phone.replaceAll('-', '')}`}>{request.phone}</a>],
     ['Email', <a href={`mailto:${encodeURIComponent(request.email).replace('%40', '@')}`}>{request.email}</a>],
+    ['Language', LANGUAGE_NAMES[request.language]],
     ['Address', request.address],
-    ['Service', SERVICES[request.service]],
+    ['Service', SERVICES.en[request.service]],
     ...(request.service === 'bbq'
       ? ([
           ['BBQ size', request.bbqSize && SIZES[request.bbqSize]],

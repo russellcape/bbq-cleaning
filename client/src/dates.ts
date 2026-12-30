@@ -1,10 +1,12 @@
+import { dayFormatter, LOCALES, type Language } from '../../shared/language.ts';
+
 // Calendar dates are 'YYYY-MM-DD' and months 'YYYY-MM'. They are read as UTC so
 // the customer's own time zone can never shift them to another day.
 const asUtc = (date: string) => new Date(`${date}T00:00:00Z`);
 
 const format = (options: Intl.DateTimeFormatOptions) => {
-  const formatter = new Intl.DateTimeFormat('en-CA', { ...options, timeZone: 'UTC' });
-  return (date: string) => formatter.format(asUtc(date));
+  const formatter = dayFormatter({ ...options, timeZone: 'UTC' });
+  return (date: string, language: Language = 'en') => formatter(asUtc(date), language);
 };
 
 export const formatDay = format({ weekday: 'long', month: 'long', day: 'numeric' });
@@ -15,7 +17,11 @@ export const formatFullDay = format({
   year: 'numeric',
 });
 const formatMonthOf = format({ month: 'long', year: 'numeric' });
-export const formatMonth = (month: string) => formatMonthOf(`${month}-01`);
+export const formatMonth = (month: string, language: Language) =>
+  formatMonthOf(`${month}-01`, language);
+
+// French writes days and months in lower case, except at the start of a line.
+export const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 export const monthOf = (date: string) => date.slice(0, 7);
 
@@ -37,15 +43,20 @@ export function weeksOf(month: string): (string | null)[][] {
   return Array.from({ length: cells.length / 7 }, (_, i) => cells.slice(i * 7, i * 7 + 7));
 }
 
-export function formatTimeRange(start: string, minutes: number, timeZone: string) {
-  const formatter = new Intl.DateTimeFormat('en-CA', {
+export function formatTimeRange(
+  start: string,
+  minutes: number,
+  timeZone: string,
+  language: Language = 'en',
+) {
+  const formatter = new Intl.DateTimeFormat(LOCALES[language], {
     hour: 'numeric',
     minute: '2-digit',
     timeZone,
   });
   const from = new Date(start);
   const to = new Date(from.getTime() + minutes * 60_000);
-  return `${formatter.format(from)} to ${formatter.format(to)}`;
+  return `${formatter.format(from)} ${language === 'fr' ? 'à' : 'to'} ${formatter.format(to)}`;
 }
 
 // For exact moments, such as '2027-01-11T14:00:00.000Z'.

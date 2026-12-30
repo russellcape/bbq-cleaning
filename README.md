@@ -10,6 +10,7 @@ A booking website for a barbecue cleaning service. Customers describe their barb
 - Choose a service: a regular barbecue, a charcoal barbecue, a gasket replacement or an outdoor kitchen
 - Send a written request, with up to 5 photos
 - Pick from times that are really open, based on how long the job should take
+- Read the site and get emails in English or Quebec French
 - Get an email when the request arrives, and another when it is confirmed, declined, cancelled or changed
 
 **For the owner**
@@ -36,6 +37,8 @@ A booking website for a barbecue cleaning service. Customers describe their barb
 **No double bookings.** A new booking holds its time right away, even before the owner confirms it. PostgreSQL itself refuses overlapping appointments through an [exclusion constraint](server/drizzle), so two customers who send the same time at the same moment cannot both get it. The server also keeps 30 minutes free between appointments for travel.
 
 **Correct times all year.** Opening hours are worked out in Montreal time with the `Temporal` API, including on days when the clocks change.
+
+**Two languages.** The site starts in the browser's language and remembers the customer's choice. The language is saved with each request, so later emails match it. The texts are in [`client/src/i18n`](client/src/i18n), and TypeScript reports any that are missing in French. The admin page is in English.
 
 **Emails are not lost.** Each email is saved in the same database transaction as the change it describes, then sent in the background. Failed emails are tried again for about a day. See [`outbox.ts`](server/src/email/outbox.ts).
 

@@ -1,6 +1,7 @@
-import type { RequestHandler } from 'express';
+import type { Request, RequestHandler, Response } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { business } from '../../../shared/business.ts';
+import { languageOf, requestText } from './text.ts';
 
 const HOUR = 60 * 60 * 1000;
 
@@ -11,11 +12,9 @@ const limiter = (limit: number, skipFailedRequests: boolean) =>
     skipFailedRequests,
     standardHeaders: true,
     legacyHeaders: false,
-    message: {
-      errors: {
-        form: `You have sent several requests already. Please call us at ${business.phone}.`,
-      },
-    },
+    message: (_req: Request, res: Response) => ({
+      errors: { form: requestText[languageOf(res)].tooManyRequests(business.phone) },
+    }),
   });
 
 // Per visitor. Mistakes in the form do not count towards the hourly limit, but
@@ -30,6 +29,6 @@ export const refuseBots: RequestHandler = (req, res, next) => {
   const trap: unknown = req.body?.website;
   if (!trap) return next();
   res.status(400).json({
-    errors: { form: `We could not accept this request. Please call us at ${business.phone}.` },
+    errors: { form: requestText[languageOf(res)].refused(business.phone) },
   });
 };

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { formatHours } from '../../../shared/services.ts';
 import { getOpenTimes, type Job, type Schedule } from '../api.ts';
-import { formatDay, formatTimeRange } from '../dates.ts';
+import { capitalize, formatDay, formatTimeRange } from '../dates.ts';
+import { useLanguage } from '../i18n/language.tsx';
 import { Calendar } from './Calendar.tsx';
 import styles from './TimePicker.module.css';
 
@@ -14,18 +15,6 @@ type Props = Job & {
 
 type Result = { key: string; schedule: Schedule | null };
 
-// What the customer should know about the time we set aside.
-function lengthNote({ service, bbqSize, condition }: Job, minutes: number) {
-  const hours = formatHours(minutes);
-  if (service === 'outdoor_kitchen') {
-    return `Outdoor kitchens vary a lot, so we set aside ${hours}. Tell us what you have in the message, and we will adjust the length if needed.`;
-  }
-  if (service === 'bbq' && !(bbqSize && condition)) {
-    return `We set aside ${hours} until we know more about the job. Choosing your BBQ size and condition above can show more times.`;
-  }
-  return `This takes about ${hours}.`;
-}
-
 export function TimePicker({
   service,
   bbqSize,
@@ -35,10 +24,11 @@ export function TimePicker({
   error,
   refresh,
 }: Props) {
+  const { language, text } = useLanguage();
   const [result, setResult] = useState<Result>();
   const [attempt, setAttempt] = useState(0);
   const [date, setDate] = useState<string | null>(null);
-  const [notice, setNotice] = useState('');
+  const [lostTime, setLostTime] = useState(false);
   const chosen = useRef({ value, onChange });
 
   useEffect(() => {
@@ -55,7 +45,7 @@ export function TimePicker({
         const stillOpen = schedule.days.some((day) => value && day.times.includes(value));
         if (value && !stillOpen) {
           onChange(null);
-          setNotice('The time you picked is not open for this service. Please pick another.');
+          setLostTime(true);
         }
         setResult({ key, schedule });
       })
@@ -66,21 +56,21 @@ export function TimePicker({
   }, [key, service, bbqSize, condition]);
 
   function pick(start: string | null) {
-    setNotice('');
+    setLostTime(false);
     onChange(start);
   }
 
   function renderTimes() {
     // While other times load, the ones already shown stay on screen.
     if (!result || (!result.schedule && result.key !== key)) {
-      return <p role="status">Loading open times…</p>;
+      return <p role="status">{text.time.loading}</p>;
     }
     if (!result.schedule) {
       return (
         <p role="alert">
-          We could not load the open times.{' '}
+          {text.time.failed}{' '}
           <button type="button" className={styles.link} onClick={() => setAttempt(attempt + 1)}>
-            Try again
+            {text.time.tryAgain}
           </button>
         </p>
       );
@@ -93,15 +83,19 @@ export function TimePicker({
     return (
       <>
         <p>
-          Pick a day, then a start time.{' '}
-          {lengthNote({ service, bbqSize, condition }, minutes)}
+          {text.time.pick}{' '}
+          {text.time.lengthNote(
+            service,
+            Boolean(bbqSize && condition),
+            formatHours(minutes, language),
+          )}
         </p>
         <div className={styles.columns}>
           <Calendar days={days} selected={day?.date ?? null} onSelect={setDate} />
           {day && (
             <div role="group" aria-labelledby="times-title" className={styles.times}>
               <p id="times-title" className={styles.day}>
-                {formatDay(day.date)}
+                {capitalize(formatDay(day.date, language))}
               </p>
               <ul className={styles.list}>
                 {day.times.map((start) => (
@@ -112,7 +106,7 @@ export function TimePicker({
                       aria-pressed={start === value}
                       onClick={() => pick(start)}
                     >
-                      {formatTimeRange(start, minutes, timeZone)}
+                      {formatTimeRange(start, minutes, timeZone, language)}
                     </button>
                   </li>
                 ))}
@@ -123,16 +117,17 @@ export function TimePicker({
         <p role="status" className={styles.summary}>
           {chosenDay && (
             <>
-              Your time:{' '}
+              {text.time.yours}{' '}
               <strong>
-                {formatDay(chosenDay.date)}, {formatTimeRange(value, minutes, timeZone)}
+                {formatDay(chosenDay.date, language)},{' '}
+                {formatTimeRange(value, minutes, timeZone, language)}
               </strong>
             </>
           )}
         </p>
         {chosenDay && (
           <button type="button" className={styles.link} onClick={() => pick(null)}>
-            Clear time
+            {text.time.clear}
           </button>
         )}
       </>
@@ -142,16 +137,16 @@ export function TimePicker({
   return (
     <div role="group" aria-labelledby="time-title" className={styles.picker}>
       <h3 id="time-title" className={styles.title}>
-        Appointment time <span className={styles.optional}>(optional)</span>
+        {text.time.title} <span className={styles.optional}>{text.optional}</span>
       </h3>
       {error && (
         <p role="alert" tabIndex={-1} data-form-error className={styles.notice}>
           {error}
         </p>
       )}
-      {notice && !error && (
+      {lostTime && !error && (
         <p role="alert" className={styles.notice}>
-          {notice}
+          {text.time.notOpen}
         </p>
       )}
       {renderTimes()}

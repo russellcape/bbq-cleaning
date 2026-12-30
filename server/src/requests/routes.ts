@@ -14,6 +14,7 @@ import {
 } from './photos.ts';
 import { holdTime, TimeNotOpenError } from '../schedule/bookings.ts';
 import { jobMinutes } from '../schedule/rules.ts';
+import { languageOf, readLanguage, requestText } from './text.ts';
 import { fieldErrors, parseRequest } from './validation.ts';
 
 export function requestRoutes(
@@ -24,10 +25,12 @@ export function requestRoutes(
 ) {
   const router = Router();
 
-  router.post('/', limitRequests(requestsPerHour), receivePhotos, refuseBots);
+  router.post('/', readLanguage, limitRequests(requestsPerHour), receivePhotos, refuseBots);
 
   router.post('/', async (req, res) => {
-    const input = parseRequest(req.body);
+    const language = languageOf(res);
+    const text = requestText[language];
+    const input = parseRequest(req.body, language);
     if (!input.success) {
       res.status(400).json({ errors: fieldErrors(input.error) });
       return;
@@ -38,12 +41,13 @@ export function requestRoutes(
       processed = await processPhotos((req.files as Express.Multer.File[] | undefined) ?? []);
     } catch (err) {
       if (!(err instanceof UnreadablePhotoError)) throw err;
-      res.status(400).json({ errors: { photos: err.message } });
+      res.status(400).json({ errors: { photos: text.unreadablePhoto(err.originalName) } });
       return;
     }
 
     // Save the request, its photos, booking and emails together, or not at all.
-    const { startsAt, ...details } = input.data;
+    const { startsAt, ...fields } = input.data;
+    const details = { ...fields, language };
     try {
       await savePhotos(uploadDir, processed);
       const booking = await db.transaction(async (tx) => {
@@ -74,7 +78,7 @@ export function requestRoutes(
       await deletePhotos(uploadDir, processed);
       if (!(err instanceof TimeNotOpenError)) throw err;
       res.status(409).json({
-        errors: { startsAt: 'Sorry, that time is no longer open. Please pick another.' },
+        errors: { startsAt: text.timeTaken },
       });
     }
   });

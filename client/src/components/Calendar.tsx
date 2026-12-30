@@ -1,9 +1,8 @@
 import { useState } from 'react';
 import type { OpenDay } from '../api.ts';
-import { addMonths, formatDay, formatMonth, monthOf, weeksOf } from '../dates.ts';
+import { addMonths, capitalize, formatDay, formatMonth, monthOf, weeksOf } from '../dates.ts';
+import { useLanguage } from '../i18n/language.tsx';
 import styles from './Calendar.module.css';
-
-const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 type Props = {
   days: OpenDay[];
@@ -12,6 +11,7 @@ type Props = {
 };
 
 export function Calendar({ days, selected, onSelect }: Props) {
+  const { language, text } = useLanguage();
   const openings = new Map(days.map((day) => [day.date, day.times.length]));
   const firstOpen = days.find((day) => day.times.length > 0) ?? days[0]!;
   const [month, setMonth] = useState(monthOf(selected ?? firstOpen.date));
@@ -26,19 +26,19 @@ export function Calendar({ days, selected, onSelect }: Props) {
         <button
           type="button"
           className={styles.move}
-          aria-label="Previous month"
+          aria-label={text.calendar.previous}
           aria-disabled={isFirst}
           onClick={() => !isFirst && setMonth(addMonths(month, -1))}
         >
           ‹
         </button>
         <p className={styles.month} aria-live="polite">
-          {formatMonth(month)}
+          {capitalize(formatMonth(month, language))}
         </p>
         <button
           type="button"
           className={styles.move}
-          aria-label="Next month"
+          aria-label={text.calendar.next}
           aria-disabled={isLast}
           onClick={() => !isLast && setMonth(addMonths(month, 1))}
         >
@@ -49,7 +49,7 @@ export function Calendar({ days, selected, onSelect }: Props) {
       <table className={styles.table}>
         <thead>
           <tr>
-            {WEEKDAYS.map((name) => (
+            {text.calendar.weekdays.map((name) => (
               <th key={name} scope="col" abbr={name} className={styles.weekday}>
                 {name.slice(0, 2)}
               </th>
@@ -69,7 +69,7 @@ export function Calendar({ days, selected, onSelect }: Props) {
                       className={styles.day}
                       disabled={count === 0}
                       aria-pressed={date === selected}
-                      aria-label={`${formatDay(date)}, ${count || 'no'} open ${count === 1 ? 'time' : 'times'}`}
+                      aria-label={`${formatDay(date, language)}, ${text.calendar.openTimes(count)}`}
                       onClick={() => onSelect(date)}
                     >
                       {Number(date.slice(8))}
@@ -81,7 +81,7 @@ export function Calendar({ days, selected, onSelect }: Props) {
           ))}
         </tbody>
       </table>
-      {!hasOpenings && <p className={styles.empty}>No open times this month.</p>}
+      {!hasOpenings && <p className={styles.empty}>{text.calendar.empty}</p>}
     </div>
   );
 }

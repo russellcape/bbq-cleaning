@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useLanguage } from '../i18n/language.tsx';
 import styles from './Field.module.css';
 
 type ControlProps = {
@@ -19,6 +20,7 @@ type Props = {
 
 // Label, control and error message, linked together for screen readers.
 export function Field({ name, label, optional = false, error, children }: Props) {
+  const { text } = useLanguage();
   const id = `field-${name}`;
   const errorId = `${id}-error`;
 
@@ -26,7 +28,7 @@ export function Field({ name, label, optional = false, error, children }: Props)
     <div>
       <label className={styles.label} htmlFor={id}>
         {label}
-        {optional && <span className={styles.optional}> (optional)</span>}
+        {optional && <span className={styles.optional}> {text.optional}</span>}
       </label>
       {children({
         id,

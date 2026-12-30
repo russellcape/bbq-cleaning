@@ -7,6 +7,7 @@ import type { Database } from './db/client.ts';
 import type { MailSettings } from './email/messages.ts';
 import { logError } from './logError.ts';
 import { requestRoutes } from './requests/routes.ts';
+import { languageOf, requestText } from './requests/text.ts';
 import { scheduleRoutes } from './schedule/routes.ts';
 import { website } from './website.ts';
 
@@ -15,12 +16,13 @@ const handleError: ErrorRequestHandler = (err, _req, res, next) => {
   if (res.headersSent) return next(err);
   const status = err.status >= 400 && err.status < 500 ? err.status : 500;
   if (status === 500) logError('Request failed:', err);
+  const text = requestText[languageOf(res)];
   const message =
     status === 413
-      ? 'Your request is too large.'
+      ? text.tooLarge
       : status < 500
-        ? 'We could not read your request.'
-        : 'Something went wrong on our side. Please try again.';
+        ? text.unreadable
+        : text.failed;
   res.status(status).json({ errors: { form: message } });
 };
 
