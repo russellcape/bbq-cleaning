@@ -2,13 +2,16 @@
 
 Website where customers send a cleaning request, upload photos of their BBQ, and book an appointment.
 
-**Stack:** React, TypeScript, Vite and CSS Modules (`client`), Express (`server`). PostgreSQL and Drizzle are next.
+**Stack:** React, TypeScript, Vite and CSS Modules (`client`), Express, PostgreSQL and Drizzle (`server`).
 
 ## Development
 
-Requires Node.js 24 or newer.
+Requires Node.js 24 or newer and Docker. Copy `.env.example` to `.env` and set a password first.
 
     npm install
+    npm run db:up      # start PostgreSQL on port 5433
+    npm run db:migrate # create or update the tables
     npm run dev        # site at http://127.0.0.1:5173, API on port 3000
+    npm test           # uses a separate bbq_test database
     npm run typecheck
     npm run build

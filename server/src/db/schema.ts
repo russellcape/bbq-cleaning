@@ -1,0 +1,59 @@
+import { sql } from 'drizzle-orm';
+import { check, index, integer, pgEnum, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
+
+export const bbqSize = pgEnum('bbq_size', ['small', 'medium', 'large']);
+export const bbqCondition = pgEnum('bbq_condition', ['normal', 'very_dirty']);
+export const bookingStatus = pgEnum('booking_status', [
+  'pending',
+  'confirmed',
+  'declined',
+  'cancelled',
+]);
+
+const createdAt = () => timestamp('created_at', { withTimezone: true }).notNull().defaultNow();
+
+export const requests = pgTable('requests', {
+  id: integer().primaryKey().generatedAlwaysAsIdentity(),
+  name: text().notNull(),
+  email: text().notNull(),
+  phone: text(),
+  address: text(),
+  message: text(),
+  bbqSize: bbqSize('bbq_size'),
+  condition: bbqCondition(),
+  createdAt: createdAt(),
+});
+
+export const photos = pgTable(
+  'photos',
+  {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    requestId: integer('request_id')
+      .notNull()
+      .references(() => requests.id, { onDelete: 'cascade' }),
+    filename: text().notNull().unique(),
+    originalName: text('original_name'),
+    createdAt: createdAt(),
+  },
+  (t) => [index('photos_request_id_idx').on(t.requestId)],
+);
+
+// Overlaps are blocked by the bookings_no_overlap constraint, which Drizzle
+// cannot describe here. It is defined in the bookings_no_overlap migration.
+export const bookings = pgTable(
+  'bookings',
+  {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    requestId: integer('request_id')
+      .notNull()
+      .references(() => requests.id, { onDelete: 'cascade' }),
+    startsAt: timestamp('starts_at', { withTimezone: true }).notNull(),
+    endsAt: timestamp('ends_at', { withTimezone: true }).notNull(),
+    status: bookingStatus().notNull().default('pending'),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index('bookings_request_id_idx').on(t.requestId),
+    check('bookings_ends_after_start', sql`${t.endsAt} > ${t.startsAt}`),
+  ],
+);
