@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { getOpenTimes, type Schedule } from '../api.ts';
+import { formatHours } from '../../../shared/services.ts';
+import { getOpenTimes, type Job, type Schedule } from '../api.ts';
 import { formatDay, formatTimeRange } from '../dates.ts';
 import { Calendar } from './Calendar.tsx';
 import styles from './TimePicker.module.css';
 
-type Props = {
-  bbqSize: string;
-  condition: string;
+type Props = Job & {
   value: string | null;
   onChange: (start: string | null) => void;
   error: string | undefined;
@@ -15,7 +14,27 @@ type Props = {
 
 type Result = { key: string; schedule: Schedule | null };
 
-export function TimePicker({ bbqSize, condition, value, onChange, error, refresh }: Props) {
+// What the customer should know about the time we set aside.
+function lengthNote({ service, bbqSize, condition }: Job, minutes: number) {
+  const hours = formatHours(minutes);
+  if (service === 'outdoor_kitchen') {
+    return `Outdoor kitchens vary a lot, so we set aside ${hours}. Tell us what you have in the message, and we will adjust the length if needed.`;
+  }
+  if (service === 'bbq' && !(bbqSize && condition)) {
+    return `We set aside ${hours} until we know more about the job. Choosing your BBQ size and condition above can show more times.`;
+  }
+  return `This takes about ${hours}.`;
+}
+
+export function TimePicker({
+  service,
+  bbqSize,
+  condition,
+  value,
+  onChange,
+  error,
+  refresh,
+}: Props) {
   const [result, setResult] = useState<Result>();
   const [attempt, setAttempt] = useState(0);
   const [date, setDate] = useState<string | null>(null);
@@ -26,17 +45,17 @@ export function TimePicker({ bbqSize, condition, value, onChange, error, refresh
     chosen.current = { value, onChange };
   });
 
-  const key = `${bbqSize}/${condition}/${attempt}/${refresh}`;
+  const key = `${service}/${bbqSize}/${condition}/${attempt}/${refresh}`;
 
   useEffect(() => {
     const controller = new AbortController();
-    getOpenTimes(bbqSize, condition, controller.signal)
+    getOpenTimes({ service, bbqSize, condition }, controller.signal)
       .then((schedule) => {
         const { value, onChange } = chosen.current;
         const stillOpen = schedule.days.some((day) => value && day.times.includes(value));
         if (value && !stillOpen) {
           onChange(null);
-          setNotice('The time you picked is not open for this cleaning. Please pick another.');
+          setNotice('The time you picked is not open for this service. Please pick another.');
         }
         setResult({ key, schedule });
       })
@@ -44,7 +63,7 @@ export function TimePicker({ bbqSize, condition, value, onChange, error, refresh
         if (!controller.signal.aborted) setResult({ key, schedule: null });
       });
     return () => controller.abort();
-  }, [key, bbqSize, condition]);
+  }, [key, service, bbqSize, condition]);
 
   function pick(start: string | null) {
     setNotice('');
@@ -74,9 +93,8 @@ export function TimePicker({ bbqSize, condition, value, onChange, error, refresh
     return (
       <>
         <p>
-          {bbqSize && condition
-            ? `Your cleaning takes about ${minutes / 60} hours. Pick a day, then a start time.`
-            : `Pick a day, then a start time. We set aside ${minutes / 60} hours until we know more about the job. Choosing your BBQ size and condition above can show more times.`}
+          Pick a day, then a start time.{' '}
+          {lengthNote({ service, bbqSize, condition }, minutes)}
         </p>
         <div className={styles.columns}>
           <Calendar days={days} selected={day?.date ?? null} onSelect={setDate} />

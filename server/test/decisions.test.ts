@@ -117,7 +117,7 @@ test('refuses closed, past and unknown bookings, and bad input', async () => {
   assert.match((await decide(past, 'confirmed')).message, /already over/);
   for (const id of [999, 'abc']) assert.equal((await decide(id, 'confirmed')).status, 404);
   assert.equal((await decide(declined, 'pending')).status, 400);
-  assert.equal((await lengthen(declined, 5)).status, 400);
+  assert.equal((await lengthen(declined, 9)).status, 400);
 });
 
 test('two bookings cannot both grow into the same time', async () => {

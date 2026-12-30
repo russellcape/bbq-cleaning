@@ -6,7 +6,7 @@ export const SAMPLE_DOMAIN = 'sample.example';
 
 type SampleCustomer = Pick<
   typeof requests.$inferInsert,
-  'name' | 'address' | 'message' | 'bbqSize' | 'condition'
+  'name' | 'address' | 'message' | 'service' | 'bbqSize' | 'condition'
 > & {
   sentDaysAgo: number;
   handled?: true;
@@ -61,16 +61,15 @@ export const sampleCustomers: SampleCustomer[] = [
   {
     name: 'Luc Gagnon',
     address: '760 rue de Liège',
-    bbqSize: 'medium',
-    condition: 'normal',
+    message: 'Built-in gas barbecue, side burner, sink and two counters.',
+    service: 'outdoor_kitchen',
     sentDaysAgo: 4,
-    booking: { day: 9, time: '11:30', status: 'confirmed' },
+    booking: { day: 9, time: '09:30', status: 'confirmed' },
   },
   {
     name: 'Priya Patel',
     address: '3410 boulevard Décarie',
-    bbqSize: 'medium',
-    condition: 'normal',
+    service: 'charcoal',
     sentDaysAgo: 14,
     booking: { day: -5, time: '09:30', status: 'confirmed' },
   },
@@ -85,14 +84,13 @@ export const sampleCustomers: SampleCustomer[] = [
   {
     name: 'Emily Clarke',
     address: '612 avenue Victoria',
-    bbqSize: 'small',
-    condition: 'normal',
+    service: 'gasket',
     sentDaysAgo: 8,
     booking: { day: 3, time: '15:00', status: 'declined' },
   },
   {
     name: 'Omar Haddad',
-    message: 'Do you also clean charcoal barbecues?',
+    message: 'Do you also clean smokers?',
     sentDaysAgo: 10,
     handled: true,
   },

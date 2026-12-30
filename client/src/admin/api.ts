@@ -1,3 +1,4 @@
+import type { Service } from '../../../shared/services.ts';
 import type { FieldErrors } from '../api.ts';
 
 const FAILED: FieldErrors = { form: 'We could not reach the server. Please try again.' };
@@ -34,6 +35,7 @@ export type CustomerRequest = {
   phone: string;
   address: string | null;
   message: string | null;
+  service: Service;
   bbqSize: 'small' | 'medium' | 'large' | null;
   condition: 'normal' | 'very_dirty' | null;
   createdAt: string;

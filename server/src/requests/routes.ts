@@ -13,7 +13,7 @@ import {
   type ProcessedPhoto,
 } from './photos.ts';
 import { holdTime, TimeNotOpenError } from '../schedule/bookings.ts';
-import { cleaningMinutes } from '../schedule/rules.ts';
+import { jobMinutes } from '../schedule/rules.ts';
 import { fieldErrors, parseRequest } from './validation.ts';
 
 export function requestRoutes(
@@ -61,14 +61,7 @@ export function requestRoutes(
           );
         }
         const booking =
-          startsAt
-            ? await holdTime(
-                tx,
-                request!.id,
-                startsAt,
-                cleaningMinutes(details.bbqSize, details.condition),
-              )
-            : null;
+          startsAt && (await holdTime(tx, request!.id, startsAt, jobMinutes(details)));
         if (mail) {
           const saved = { details, photoCount: processed.length, booking };
           await queueEmail(tx, ownerAlert(saved, mail));

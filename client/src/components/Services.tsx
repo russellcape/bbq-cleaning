@@ -29,12 +29,13 @@ const services = [
 
 const otherServices = [
   {
-    name: 'Charcoal egg BBQs',
-    detail: 'Egg-shaped charcoal barbecues cleaned inside and out.',
+    name: 'Charcoal BBQs',
+    detail: 'Charcoal barbecues cleaned inside and out, including egg-style (kamado) models.',
   },
   {
-    name: 'Egg BBQ gasket replacement',
-    detail: 'Worn gasket around the rim removed and replaced with a new one.',
+    name: 'Charcoal BBQ gasket replacement',
+    detail:
+      'For egg-style (kamado) barbecues: worn gasket around the rim removed and replaced with a new one.',
   },
   {
     name: 'Outdoor kitchens',
@@ -63,7 +64,7 @@ export function Services() {
 
       <h3 className={styles.subtitle}>Other services</h3>
       <p className={styles.intro}>
-        For these, <a href="#request">pick a time</a> and tell us what you need in the message.
+        Choose one of these under “Service” in the <a href="#request">request form</a>.
       </p>
       <ServiceList items={otherServices} />
     </>

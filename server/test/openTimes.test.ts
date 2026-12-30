@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { openTimes, type Busy } from '../src/schedule/openTimes.ts';
-import { cleaningMinutes } from '../src/schedule/rules.ts';
+import { jobMinutes, type Job } from '../src/schedule/rules.ts';
 
 // Noon on June 1 in Montreal, so June 3 is the first full day.
 const now = new Date('2027-06-01T12:00:00-04:00');
@@ -16,15 +16,20 @@ const timesOn = (date: string, hours: number, busy: Busy[] = [], at = now) =>
     .times.map((time) => time.slice(11, 16));
 
 test('cleaning length depends on size and condition', () => {
-  assert.equal(cleaningMinutes('small', 'normal'), 120);
-  assert.equal(cleaningMinutes('small', 'very_dirty'), 180);
-  assert.equal(cleaningMinutes('medium', 'normal'), 180);
-  assert.equal(cleaningMinutes('medium', 'very_dirty'), 240);
-  assert.equal(cleaningMinutes('large', 'normal'), 240);
-  assert.equal(cleaningMinutes('large', 'very_dirty'), 240);
-  assert.equal(cleaningMinutes('small', null), 180, 'plans for the longest it could be');
-  assert.equal(cleaningMinutes(null, 'normal'), 240);
-  assert.equal(cleaningMinutes(null, null), 240);
+  const minutes = (service: Job['service'], bbqSize: Job['bbqSize'], condition: Job['condition']) =>
+    jobMinutes({ service, bbqSize, condition });
+  assert.equal(minutes('bbq', 'small', 'normal'), 120);
+  assert.equal(minutes('bbq', 'small', 'very_dirty'), 180);
+  assert.equal(minutes('bbq', 'medium', 'normal'), 180);
+  assert.equal(minutes('bbq', 'medium', 'very_dirty'), 240);
+  assert.equal(minutes('bbq', 'large', 'normal'), 240);
+  assert.equal(minutes('bbq', 'large', 'very_dirty'), 240);
+  assert.equal(minutes('bbq', 'small', null), 180, 'plans for the longest it could be');
+  assert.equal(minutes('bbq', null, 'normal'), 240);
+  assert.equal(minutes('bbq', null, null), 240);
+  assert.equal(minutes('gasket', null, null), 60);
+  assert.equal(minutes('charcoal', null, null), 120);
+  assert.equal(minutes('outdoor_kitchen', null, null), 360);
 });
 
 test('a free day runs every 30 minutes and finishes by 8pm', () => {

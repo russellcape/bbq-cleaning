@@ -7,6 +7,7 @@ A booking website for a barbecue cleaning service. Customers describe their barb
 ## Features
 
 **For customers**
+- Choose a service: a regular barbecue, a charcoal barbecue, a gasket replacement or an outdoor kitchen
 - Send a written request, with up to 5 photos
 - Pick from times that are really open, based on how long the job should take
 - Get an email when the request arrives, and another when it is confirmed, declined, cancelled or changed

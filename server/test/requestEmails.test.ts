@@ -74,6 +74,15 @@ test('a booking alerts the owner and tells the customer it is not confirmed', as
   assert.match(sent.customer.text, /not confirmed yet/);
 });
 
+test('emails name the service, without BBQ details that do not apply', async () => {
+  await post({ ...booking(), service: 'charcoal' });
+  const sent = await queued();
+  for (const { text } of [sent.owner, sent.customer]) {
+    assert.match(text, /Service: Charcoal BBQ cleaning/);
+    assert.doesNotMatch(text, /BBQ size|Condition/);
+  }
+});
+
 test('a written request sends the matching emails', async () => {
   assert.equal((await post({})).status, 201);
   const sent = await queued();

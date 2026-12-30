@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { bbqCondition, bbqSize } from '../db/schema.ts';
+import { bbqCondition, bbqSize, service } from '../db/schema.ts';
 
 // The database cannot store the invisible null character.
 const withoutNulls = (value: string) => value.replaceAll('\0', '');
@@ -27,8 +27,9 @@ export const optionalText = (label: string, max: number) =>
       .nullable(),
   );
 
-// Left out when the customer is not sure, or wants another service.
-export const bbqDetails = {
+const job = {
+  service: z.enum(service.enumValues, { error: 'Choose a service.' }),
+  // Left out when the customer is not sure.
   bbqSize: z.preprocess(
     blankToNull,
     z.enum(bbqSize.enumValues, { error: 'Choose your BBQ size.' }).nullable(),
@@ -55,7 +56,7 @@ const contact = z.object({
 const writtenRequest = contact.extend({
   message: required('message', 2000),
   address: optionalText('address', 200),
-  ...bbqDetails,
+  ...job,
   startsAt: z.preprocess(blankToNull, z.null()),
 });
 
@@ -63,22 +64,33 @@ const writtenRequest = contact.extend({
 const bookingRequest = contact.extend({
   message: optionalText('message', 2000),
   address: required('address', 200),
-  ...bbqDetails,
+  ...job,
   startsAt: z.iso
     .datetime({ offset: true, error: 'Pick a time from the calendar.' })
     .transform((value) => new Date(value)),
 });
 
-// Without the size and condition, the message has to say what the job is.
+// For jobs that vary, the message has to say what there is to do.
 const describedBooking = bookingRequest.extend({ message: required('message', 2000) });
 
+const isBlank = (value: unknown) => blankToNull(value) === null;
+
+// The size and condition only matter for a regular barbecue, the default service.
+function withJob(input: unknown) {
+  const fields = (input ?? {}) as Record<string, unknown>;
+  if (isBlank(fields.service) || fields.service === 'bbq') return { ...fields, service: 'bbq' };
+  return { ...fields, bbqSize: null, condition: null };
+}
+
+export const parseJob = (query: unknown) => z.object(job).safeParse(withJob(query));
+
 export function parseRequest(body: unknown) {
-  const fields = (body ?? {}) as { startsAt?: unknown; bbqSize?: unknown; condition?: unknown };
-  const isBlank = (value: unknown) => blankToNull(value) === null;
+  const fields: Record<string, unknown> = withJob(body);
   if (isBlank(fields.startsAt)) return writtenRequest.safeParse(fields);
-  return isBlank(fields.bbqSize) || isBlank(fields.condition)
-    ? describedBooking.safeParse(fields)
-    : bookingRequest.safeParse(fields);
+  const varies =
+    fields.service === 'outdoor_kitchen' ||
+    (fields.service === 'bbq' && (isBlank(fields.bbqSize) || isBlank(fields.condition)));
+  return (varies ? describedBooking : bookingRequest).safeParse(fields);
 }
 
 // One message per field, so the form can show it beside the right input.

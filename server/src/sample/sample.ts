@@ -7,7 +7,7 @@ import type { Database } from '../db/client.ts';
 import { bookings, emails, photos, requests } from '../db/schema.ts';
 import { takeTurn } from '../schedule/bookings.ts';
 import { montrealDate } from '../schedule/openTimes.ts';
-import { cleaningMinutes, TIME_ZONE } from '../schedule/rules.ts';
+import { jobMinutes, TIME_ZONE } from '../schedule/rules.ts';
 import { SAMPLE_DOMAIN, sampleCustomers } from './customers.ts';
 
 const PHOTOS = fileURLToPath(new URL('./photos', import.meta.url));
@@ -51,11 +51,12 @@ export async function addSampleData(db: Database, uploadDir: string, now = new D
           await tx.insert(photos).values({ requestId, filename, originalName });
         }
 
-        if (booking && details.bbqSize && details.condition) {
+        if (booking) {
           const start = montrealDate(now)
             .add({ days: booking.day })
             .toZonedDateTime({ timeZone: TIME_ZONE, plainTime: booking.time });
-          const minutes = cleaningMinutes(details.bbqSize, details.condition);
+          const { service = 'bbq', bbqSize = null, condition = null } = details;
+          const minutes = jobMinutes({ service, bbqSize, condition });
           await tx.insert(bookings).values({
             requestId,
             startsAt: new Date(start.epochMilliseconds),

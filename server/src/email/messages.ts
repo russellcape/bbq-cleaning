@@ -1,4 +1,5 @@
 import { business } from '../../../shared/business.ts';
+import { SERVICES, type Service } from '../../../shared/services.ts';
 import type { requests } from '../db/schema.ts';
 import { TIME_ZONE } from '../schedule/rules.ts';
 import type { Message } from './transport.ts';
@@ -7,7 +8,7 @@ export type MailSettings = { ownerEmail: string; siteUrl: string };
 
 type Details = Pick<
   typeof requests.$inferSelect,
-  'name' | 'email' | 'phone' | 'address' | 'message' | 'bbqSize' | 'condition'
+  'name' | 'email' | 'phone' | 'address' | 'message' | 'service' | 'bbqSize' | 'condition'
 >;
 
 export type NewRequest = {
@@ -38,8 +39,13 @@ const oneLine = (text: string) => text.replace(/\s+/g, ' ');
 const paragraphs = (...parts: (string | false | null)[]) => parts.filter(Boolean).join('\n\n');
 
 const choices = ({ details, photoCount }: NewRequest) => [
-  `BBQ size: ${details.bbqSize ? SIZES[details.bbqSize] : 'Not given'}`,
-  `Condition: ${details.condition ? CONDITIONS[details.condition] : 'Not given'}`,
+  `Service: ${SERVICES[details.service]}`,
+  ...(details.service === 'bbq'
+    ? [
+        `BBQ size: ${details.bbqSize ? SIZES[details.bbqSize] : 'Not given'}`,
+        `Condition: ${details.condition ? CONDITIONS[details.condition] : 'Not given'}`,
+      ]
+    : []),
   `Photos: ${photoCount}`,
 ];
 
@@ -92,6 +98,7 @@ export function customerReceipt(request: NewRequest, { ownerEmail }: MailSetting
 export type DecidedBooking = {
   email: string;
   address: string | null;
+  service: Service;
   startsAt: Date;
   endsAt: Date;
 };
@@ -101,11 +108,11 @@ type Change = 'confirmed' | 'declined' | 'cancelled' | 'length';
 // Tells the customer what the owner decided. The note is the owner's own text.
 export function decisionEmail(
   change: Change,
-  { email, address, startsAt, endsAt }: DecidedBooking,
+  { email, address, service, startsAt, endsAt }: DecidedBooking,
   note: string | null,
   { ownerEmail, siteUrl }: MailSettings,
 ): Message {
-  const time = formatAppointment(startsAt, (endsAt.getTime() - startsAt.getTime()) / 60_000);
+  const time = `${SERVICES[service]}\n${formatAppointment(startsAt, (endsAt.getTime() - startsAt.getTime()) / 60_000)}`;
   const pickAnother = `You are welcome to pick another time:\n${siteUrl}/#request`;
   const contact = `Any questions? Reply to this email or call ${business.phone}.`;
   const changeOrCancel = `Need to change or cancel? Reply to this email or call ${business.phone}.`;
@@ -114,7 +121,7 @@ export function decisionEmail(
   const { subject, parts } = {
     confirmed: {
       subject: 'Your appointment is confirmed',
-      parts: [`Your barbecue cleaning is confirmed:\n${time}`, where, changeOrCancel],
+      parts: [`Your appointment is confirmed:\n${time}`, where, changeOrCancel],
     },
     declined: {
       subject: 'We cannot make the time you asked for',
@@ -132,7 +139,7 @@ export function decisionEmail(
     length: {
       subject: 'Your appointment has a new finish time',
       parts: [
-        `Your barbecue cleaning still starts at the same time, but its length has changed:\n${time}`,
+        `Your appointment still starts at the same time, but its length has changed:\n${time}`,
         where,
         changeOrCancel,
       ],

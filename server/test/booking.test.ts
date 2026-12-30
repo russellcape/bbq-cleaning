@@ -91,10 +91,25 @@ test('without a size and condition, a booking needs a message and holds 4 hours'
   assert.equal((await send({ ...other, bbqSize: 'small' })).status, 400);
   await assertSaved(0);
 
-  const res = await send({ ...other, message: 'Replace the gasket on my egg BBQ' });
+  const res = await send({ ...other, message: 'Replace the gasket on my charcoal BBQ' });
   assert.equal(res.status, 201);
   assert.equal(res.body.booking!.minutes, 240);
   await assertSaved(1);
+});
+
+test('other services hold their own length and drop the BBQ details', async () => {
+  const gasket = await send({ service: 'gasket', startsAt: at('10:00'), bbqSize: 'large' });
+  assert.equal(gasket.status, 201);
+  assert.equal(gasket.body.booking!.minutes, 60);
+  const [saved] = await api.db.select().from(requests);
+  assert.deepEqual([saved!.service, saved!.bbqSize, saved!.condition], ['gasket', null, null]);
+
+  const kitchen = { service: 'outdoor_kitchen', startsAt: at('11:30') };
+  assert.deepEqual(Object.keys((await send(kitchen)).body.errors!), ['message']);
+  const booked = await send({ ...kitchen, message: 'Two grills and a sink' });
+  assert.equal(booked.body.booking!.minutes, 360);
+  assert.equal((await send({ service: 'roofing', startsAt: at('18:00') })).status, 400);
+  await assertSaved(2);
 });
 
 test('refuses times that were never offered', async () => {

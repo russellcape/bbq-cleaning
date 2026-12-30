@@ -1,6 +1,7 @@
 import { and, desc, eq, notExists } from 'drizzle-orm';
 import { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
+import { LENGTHS } from '../../../shared/services.ts';
 import type { Database } from '../db/client.ts';
 import { bookings, photos, requests } from '../db/schema.ts';
 import { decisionEmail, type MailSettings } from '../email/messages.ts';
@@ -13,7 +14,7 @@ import {
   type Booking,
   type Transaction,
 } from '../schedule/bookings.ts';
-import { LENGTHS, TIME_ZONE } from '../schedule/rules.ts';
+import { TIME_ZONE } from '../schedule/rules.ts';
 
 const idParam = z.coerce.number().int().positive().max(2_147_483_647);
 const handledInput = z.object({ handled: z.boolean() });
@@ -60,7 +61,7 @@ export function adminRequestRoutes(db: Database, uploadDir: string, mail: MailSe
     settings: MailSettings,
   ) {
     const [request] = await tx
-      .select({ email: requests.email, address: requests.address })
+      .select({ email: requests.email, address: requests.address, service: requests.service })
       .from(requests)
       .where(eq(requests.id, booking.requestId));
     await queueEmail(tx, decisionEmail(change, { ...booking, ...request! }, note, settings));

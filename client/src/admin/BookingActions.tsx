@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { formatHours, LENGTHS } from '../../../shared/services.ts';
 import buttons from '../components/Button.module.css';
 import {
   setLength,
@@ -27,7 +28,7 @@ const DONE: Record<Decision, string> = {
 
 export function BookingActions({ booking, name, minutes, onChange }: Props) {
   const [asking, setAsking] = useState<'declined' | 'cancelled' | null>(null);
-  const [length, setChosenLength] = useState(minutes);
+  const [length, setChosenLength] = useState<number>(minutes);
   const [problem, setProblem] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
@@ -66,16 +67,16 @@ export function BookingActions({ booking, name, minutes, onChange }: Props) {
 
       {isActive && (
         <div className={styles.length}>
-          <label htmlFor={`length-${booking.id}`}>Cleaning length</label>
+          <label htmlFor={`length-${booking.id}`}>Appointment length</label>
           <select
             id={`length-${booking.id}`}
             className={styles.select}
             value={length}
             onChange={(event) => setChosenLength(Number(event.target.value))}
           >
-            {[120, 180, 240].map((option) => (
+            {LENGTHS.map((option) => (
               <option key={option} value={option}>
-                {option / 60} hours
+                {formatHours(option)}
               </option>
             ))}
           </select>
@@ -86,7 +87,7 @@ export function BookingActions({ booking, name, minutes, onChange }: Props) {
               onClick={() =>
                 run(
                   () => setLength(booking.id, length),
-                  `${name} now has ${length / 60} hours.`,
+                  `${name} now has ${formatHours(length)}.`,
                 )
               }
             >

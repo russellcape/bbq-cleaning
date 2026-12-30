@@ -50,6 +50,20 @@
       "when": 1798650921389,
       "tag": "0006_emails",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798654296347,
+      "tag": "0007_service",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798654619366,
+      "tag": "0008_rename_charcoal",
+      "breakpoints": true
     }
   ]
 }

@@ -1,3 +1,4 @@
+import type { Service } from '../../../shared/services.ts';
 import type { bbqCondition, bbqSize } from '../db/schema.ts';
 
 type Size = (typeof bbqSize.enumValues)[number];
@@ -20,10 +21,17 @@ const CLEANING_MINUTES: Record<Size, Record<Condition, number>> = {
   large: { normal: 240, very_dirty: 240 },
 };
 
-// Lengths the owner can choose after seeing the photos.
-export const LENGTHS = [120, 180, 240] as const;
+const SERVICE_MINUTES: Record<Exclude<Service, 'bbq'>, number> = {
+  charcoal: 120,
+  gasket: 60,
+  outdoor_kitchen: 360, // varies a lot, so the owner adjusts it after seeing the photos
+};
 
-// Without the size or condition, this plans for the longest job it could be.
+export type Job = { service: Service; bbqSize: Size | null; condition: Condition | null };
+
+// Without the size or condition, this plans for the longest cleaning it could be.
 // The owner can shorten it later, but a job that runs over would delay the next one.
-export const cleaningMinutes = (size: Size | null, condition: Condition | null) =>
-  CLEANING_MINUTES[size ?? 'large'][condition ?? 'very_dirty'];
+export const jobMinutes = ({ service, bbqSize, condition }: Job) =>
+  service === 'bbq'
+    ? CLEANING_MINUTES[bbqSize ?? 'large'][condition ?? 'very_dirty']
+    : SERVICE_MINUTES[service];

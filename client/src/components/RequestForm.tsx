@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { sendRequest, type Booking, type FieldErrors } from '../api.ts';
 import { business } from '../../../shared/business.ts';
+import { SERVICES, type Service } from '../../../shared/services.ts';
 import { formatDay, formatTimeRange } from '../dates.ts';
 import buttons from './Button.module.css';
 import { Field } from './Field.tsx';
@@ -12,13 +13,17 @@ export function RequestForm() {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
+  const [service, setService] = useState<Service>('bbq');
   const [bbqSize, setBbqSize] = useState('');
   const [condition, setCondition] = useState('');
   const [startsAt, setStartsAt] = useState<string | null>(null);
   const [booking, setBooking] = useState<Booking | null>(null);
   const [conflicts, setConflicts] = useState(0);
-  // Without the size and condition, the message has to say what the job is.
-  const needsMessage = !startsAt || !bbqSize || !condition;
+  // For jobs that vary, the message has to say what there is to do.
+  const needsMessage =
+    !startsAt ||
+    service === 'outdoor_kitchen' ||
+    (service === 'bbq' && (!bbqSize || !condition));
   const photos = useRef<File[]>([]);
   const form = useRef<HTMLFormElement>(null);
   const alert = useRef<HTMLParagraphElement>(null);
@@ -109,27 +114,49 @@ export function RequestForm() {
       <Field name="address" label="Address" optional={!startsAt} error={errors.address}>
         {(props) => <input {...props} type="text" autoComplete="street-address" required={Boolean(startsAt)} />}
       </Field>
-      <Field name="bbqSize" label="BBQ size" optional error={errors.bbqSize}>
-        {(props) => (
-          <select {...props} value={bbqSize} onChange={(e) => setBbqSize(e.target.value)}>
-            <option value="">Not sure, or something else</option>
-            <option value="small">Small: 1 or 2 burners</option>
-            <option value="medium">Medium: 3 or 4 burners</option>
-            <option value="large">Large: 5 or more, or built-in</option>
-          </select>
-        )}
-      </Field>
-      <Field name="condition" label="Condition" optional error={errors.condition}>
-        {(props) => (
-          <select {...props} value={condition} onChange={(e) => setCondition(e.target.value)}>
-            <option value="">Not sure</option>
-            <option value="normal">Normal use</option>
-            <option value="very_dirty">Very dirty</option>
-          </select>
-        )}
-      </Field>
+      <div className={styles.wide}>
+        <Field name="service" label="Service" error={errors.service}>
+          {(props) => (
+            <select
+              {...props}
+              value={service}
+              onChange={(e) => setService(e.target.value as Service)}
+            >
+              {Object.entries(SERVICES).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+      </div>
+      {service === 'bbq' && (
+        <>
+          <Field name="bbqSize" label="BBQ size" optional error={errors.bbqSize}>
+            {(props) => (
+              <select {...props} value={bbqSize} onChange={(e) => setBbqSize(e.target.value)}>
+                <option value="">Not sure</option>
+                <option value="small">Small: 1 or 2 burners</option>
+                <option value="medium">Medium: 3 or 4 burners</option>
+                <option value="large">Large: 5 or more, or built-in</option>
+              </select>
+            )}
+          </Field>
+          <Field name="condition" label="Condition" optional error={errors.condition}>
+            {(props) => (
+              <select {...props} value={condition} onChange={(e) => setCondition(e.target.value)}>
+                <option value="">Not sure</option>
+                <option value="normal">Normal use</option>
+                <option value="very_dirty">Very dirty</option>
+              </select>
+            )}
+          </Field>
+        </>
+      )}
       <div className={styles.wide}>
         <TimePicker
+          service={service}
           bbqSize={bbqSize}
           condition={condition}
           value={startsAt}

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { SERVICES } from '../../../shared/services.ts';
 import buttons from '../components/Button.module.css';
 import { formatMoment, formatTimeRange } from '../dates.ts';
 import { photoUrl, setHandled, type ChangeResult, type CustomerRequest } from './api.ts';
@@ -26,8 +27,13 @@ export function RequestCard({ request, timeZone, startOpen, onChange }: Props) {
     ['Phone', <a href={`tel:+1${request.phone.replaceAll('-', '')}`}>{request.phone}</a>],
     ['Email', <a href={`mailto:${encodeURIComponent(request.email).replace('%40', '@')}`}>{request.email}</a>],
     ['Address', request.address],
-    ['BBQ size', request.bbqSize && SIZES[request.bbqSize]],
-    ['Condition', request.condition && CONDITIONS[request.condition]],
+    ['Service', SERVICES[request.service]],
+    ...(request.service === 'bbq'
+      ? ([
+          ['BBQ size', request.bbqSize && SIZES[request.bbqSize]],
+          ['Condition', request.condition && CONDITIONS[request.condition]],
+        ] satisfies [string, ReactNode][])
+      : []),
     ['Sent', formatMoment(request.createdAt, timeZone)],
     ['Message', request.message && <span className={styles.message}>{request.message}</span>],
   ];
