@@ -3,13 +3,25 @@
   font-size: 1.125rem;
 }
 
+.intro a {
+  color: var(--blue);
+  text-underline-offset: 0.2em;
+}
+
+.subtitle {
+  margin: 2.5rem 0 0.5rem;
+  font-size: 1.5rem;
+  line-height: 1.25;
+  color: var(--blue-dark);
+}
+
 .list {
   margin: 0;
 }
 
 .item {
   display: grid;
-  grid-template-columns: 14rem 1fr;
+  grid-template-columns: 16rem 1fr;
   gap: 0 2rem;
   padding: 0.875rem 0;
   border-top: 1px solid #c5d3df;
