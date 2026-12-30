@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import express, { type ErrorRequestHandler } from 'express';
 import type { Database } from './db/client.ts';
 import { requestRoutes } from './requests/routes.ts';
+import { scheduleRoutes } from './schedule/routes.ts';
 
 // Never send internal error details to the browser.
 const handleError: ErrorRequestHandler = (err, _req, res, next) => {
@@ -33,6 +34,7 @@ export function createApp(db: Database, uploadDir: string) {
   });
 
   app.use('/api/requests', requestRoutes(db, uploadDir));
+  app.use('/api/schedule', scheduleRoutes(db));
   app.use(handleError);
 
   return app;

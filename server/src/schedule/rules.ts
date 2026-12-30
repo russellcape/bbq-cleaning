@@ -1,0 +1,24 @@
+import type { bbqCondition, bbqSize } from '../db/schema.ts';
+
+type Size = (typeof bbqSize.enumValues)[number];
+type Condition = (typeof bbqCondition.enumValues)[number];
+
+export const TIME_ZONE = 'America/Toronto'; // Montreal's time zone
+
+export const rules = {
+  opens: Temporal.PlainTime.from('09:00'),
+  closes: Temporal.PlainTime.from('20:00'), // jobs must finish by then
+  startEveryMinutes: 30,
+  travelMinutes: 30, // kept free between two appointments
+  noticeHours: 24,
+  daysAhead: 60,
+};
+
+const CLEANING_MINUTES: Record<Size, Record<Condition, number>> = {
+  small: { normal: 120, very_dirty: 180 },
+  medium: { normal: 180, very_dirty: 240 },
+  large: { normal: 240, very_dirty: 240 },
+};
+
+export const cleaningMinutes = (size: Size, condition: Condition) =>
+  CLEANING_MINUTES[size][condition];

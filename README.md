@@ -6,7 +6,7 @@ Website where customers send a cleaning request, upload photos of their BBQ, and
 
 ## Development
 
-Requires Node.js 24 or newer and Docker. Copy `.env.example` to `.env` and set a password first.
+Requires Node.js 26 or newer and Docker. Copy `.env.example` to `.env` and set a password first.
 
     npm install
     npm run db:up      # start PostgreSQL on port 5433

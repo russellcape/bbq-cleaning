@@ -15,11 +15,13 @@ export async function startApi(label: string) {
   const server = createApp(db, uploadDir).listen(0, '127.0.0.1');
   await once(server, 'listening');
   const { port } = server.address() as AddressInfo;
+  const baseUrl = `http://127.0.0.1:${port}`;
 
   return {
     db,
     uploadDir,
-    requestsUrl: `http://127.0.0.1:${port}/api/requests`,
+    baseUrl,
+    requestsUrl: `${baseUrl}/api/requests`,
     async close() {
       server.close();
       await pool.end();
