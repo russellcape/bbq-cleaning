@@ -1,6 +1,8 @@
 import { Router } from 'express';
 import type { Database } from '../db/client.ts';
 import { photos, requests } from '../db/schema.ts';
+import { customerReceipt, ownerAlert, type MailSettings } from '../email/messages.ts';
+import { queueEmail } from '../email/outbox.ts';
 import {
   deletePhotos,
   processPhotos,
@@ -13,7 +15,7 @@ import { holdTime, TimeNotOpenError } from '../schedule/bookings.ts';
 import { cleaningMinutes } from '../schedule/rules.ts';
 import { fieldErrors, parseRequest } from './validation.ts';
 
-export function requestRoutes(db: Database, uploadDir: string) {
+export function requestRoutes(db: Database, uploadDir: string, mail: MailSettings | null) {
   const router = Router();
 
   router.post('/', receivePhotos, async (req, res) => {
@@ -32,7 +34,7 @@ export function requestRoutes(db: Database, uploadDir: string) {
       return;
     }
 
-    // Save the request, its photos and its booking together, or not at all.
+    // Save the request, its photos, booking and emails together, or not at all.
     const { startsAt, ...details } = input.data;
     try {
       await savePhotos(uploadDir, processed);
@@ -50,9 +52,21 @@ export function requestRoutes(db: Database, uploadDir: string) {
             })),
           );
         }
-        if (!startsAt || !details.bbqSize || !details.condition) return null;
-        const minutes = cleaningMinutes(details.bbqSize, details.condition);
-        return holdTime(tx, request!.id, startsAt, minutes);
+        const booking =
+          startsAt && details.bbqSize && details.condition
+            ? await holdTime(
+                tx,
+                request!.id,
+                startsAt,
+                cleaningMinutes(details.bbqSize, details.condition),
+              )
+            : null;
+        if (mail) {
+          const saved = { details, photoCount: processed.length, booking };
+          await queueEmail(tx, ownerAlert(saved, mail));
+          await queueEmail(tx, customerReceipt(saved, mail));
+        }
+        return booking;
       });
       res.status(201).json({ ok: true, booking });
     } catch (err) {

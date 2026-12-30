@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { sendRequest, type Booking, type FieldErrors } from '../api.ts';
-import { business } from '../business.ts';
+import { business } from '../../../shared/business.ts';
 import { formatDay, formatTimeRange } from '../dates.ts';
 import buttons from './Button.module.css';
 import { Field } from './Field.tsx';

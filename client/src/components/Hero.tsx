@@ -1,4 +1,4 @@
-import { business } from '../business.ts';
+import { business } from '../../../shared/business.ts';
 import styles from './Hero.module.css';
 
 export function Hero() {

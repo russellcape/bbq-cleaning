@@ -14,13 +14,15 @@ const { db } = connect(process.env.DATABASE_URL);
 const uploadDir = process.env.UPLOAD_DIR || fileURLToPath(new URL('../uploads', import.meta.url));
 mkdirSync(uploadDir, { recursive: true });
 
+const { OWNER_EMAIL: ownerEmail, SITE_URL: siteUrl } = process.env;
 const send = createSend(process.env);
+const mail = send && ownerEmail && siteUrl ? { ownerEmail, siteUrl } : null;
 if (send) startOutbox(db, send);
-else console.warn('Email is not set up: messages wait in the database. See .env.example.');
+if (!mail) console.warn('Email is not set up, so no notifications are sent. See .env.example.');
 
 const adminPasswordHash = process.env.ADMIN_PASSWORD_HASH;
 
-createApp({ db, uploadDir, adminPasswordHash }).listen(PORT, HOST, (err) => {
+createApp({ db, uploadDir, adminPasswordHash, mail }).listen(PORT, HOST, (err) => {
   if (err) {
     console.error(`Could not start the server: ${err.message}`);
     process.exit(1);

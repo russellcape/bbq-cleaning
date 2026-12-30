@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import express, { type ErrorRequestHandler } from 'express';
 import { adminRoutes } from './admin/routes.ts';
 import type { Database } from './db/client.ts';
+import type { MailSettings } from './email/messages.ts';
 import { requestRoutes } from './requests/routes.ts';
 import { scheduleRoutes } from './schedule/routes.ts';
 
@@ -23,9 +24,10 @@ type Options = {
   db: Database;
   uploadDir: string;
   adminPasswordHash?: string | undefined;
+  mail?: MailSettings | null; // no emails are queued without it
 };
 
-export function createApp({ db, uploadDir, adminPasswordHash }: Options) {
+export function createApp({ db, uploadDir, adminPasswordHash, mail = null }: Options) {
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '20kb' }));
@@ -40,7 +42,7 @@ export function createApp({ db, uploadDir, adminPasswordHash }: Options) {
     }
   });
 
-  app.use('/api/requests', requestRoutes(db, uploadDir));
+  app.use('/api/requests', requestRoutes(db, uploadDir, mail));
   app.use('/api/schedule', scheduleRoutes(db));
   app.use('/api/admin', adminRoutes(db, uploadDir, adminPasswordHash));
   app.use(handleError);

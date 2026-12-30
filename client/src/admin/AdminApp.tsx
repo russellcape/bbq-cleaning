@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { FieldErrors } from '../api.ts';
-import { business } from '../business.ts';
+import { business } from '../../../shared/business.ts';
 import styles from './AdminApp.module.css';
 import { getSession, signOut } from './api.ts';
 import { DaysOff } from './DaysOff.tsx';

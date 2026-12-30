@@ -1,4 +1,4 @@
-import { business } from '../business.ts';
+import { business } from '../../../shared/business.ts';
 import { sections } from '../sections.ts';
 import styles from './Header.module.css';
 
