@@ -1,0 +1,23 @@
+.drawing {
+  display: block;
+  width: 100%;
+  max-width: 16rem;
+}
+
+.dark {
+  fill: var(--blue-dark);
+}
+
+.mid {
+  fill: #5b7f9f;
+}
+
+.light {
+  fill: var(--white);
+}
+
+.line {
+  fill: none;
+  stroke: #8fabc3;
+  stroke-width: 2;
+}

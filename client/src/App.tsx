@@ -10,9 +10,9 @@ export function App() {
       <Header />
       <main id="top">
         <Hero />
-        {sections.map(({ id, title }) => (
+        {sections.map(({ id, title, Content }) => (
           <Section key={id} id={id} title={title}>
-            <p>Content coming soon.</p>
+            {Content ? <Content /> : <p>Content coming soon.</p>}
           </Section>
         ))}
       </main>

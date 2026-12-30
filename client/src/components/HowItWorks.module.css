@@ -1,0 +1,32 @@
+.steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 2rem;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.step {
+  counter-increment: step;
+}
+
+.step::before {
+  content: counter(step);
+  display: block;
+  font-size: 2.5rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--blue);
+}
+
+.title {
+  margin: 0.75rem 0 0.25rem;
+  font-size: 1.1875rem;
+  line-height: 1.25;
+}
+
+.detail {
+  margin: 0;
+}
