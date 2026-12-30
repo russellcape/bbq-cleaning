@@ -41,3 +41,13 @@ export function formatTimeRange(start: string, minutes: number, timeZone: string
   const to = new Date(from.getTime() + minutes * 60_000);
   return `${formatter.format(from)} to ${formatter.format(to)}`;
 }
+
+// For exact moments, such as '2027-01-11T14:00:00.000Z'.
+export const formatMoment = (moment: string, timeZone: string) =>
+  new Intl.DateTimeFormat('en-CA', {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone,
+  }).format(new Date(moment));

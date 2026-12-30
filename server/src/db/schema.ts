@@ -21,6 +21,7 @@ export const requests = pgTable('requests', {
   message: text(),
   bbqSize: bbqSize('bbq_size'),
   condition: bbqCondition(),
+  handledAt: timestamp('handled_at', { withTimezone: true }),
   createdAt: createdAt(),
 });
 

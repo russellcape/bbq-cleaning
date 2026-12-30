@@ -3,6 +3,7 @@ import type { FieldErrors } from '../api.ts';
 import { business } from '../business.ts';
 import styles from './AdminApp.module.css';
 import { getSession, signOut } from './api.ts';
+import { Requests } from './Requests.tsx';
 import { SignIn } from './SignIn.tsx';
 
 type Status = 'loading' | 'signedOut' | 'signedIn';
@@ -51,7 +52,7 @@ export default function AdminApp() {
         {status === 'signedIn' && (
           <>
             <h1 className={styles.title}>Requests and bookings</h1>
-            <p>You are signed in. Customer requests will appear here in the next step.</p>
+            <Requests onSignedOut={() => setStatus('signedOut')} />
           </>
         )}
       </main>

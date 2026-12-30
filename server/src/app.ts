@@ -42,7 +42,7 @@ export function createApp({ db, uploadDir, adminPasswordHash }: Options) {
 
   app.use('/api/requests', requestRoutes(db, uploadDir));
   app.use('/api/schedule', scheduleRoutes(db));
-  app.use('/api/admin', adminRoutes(db, adminPasswordHash));
+  app.use('/api/admin', adminRoutes(db, uploadDir, adminPasswordHash));
   app.use(handleError);
 
   return app;

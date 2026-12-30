@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import type { Database } from '../db/client.ts';
 import { MAX_PASSWORD_LENGTH, verifyPassword } from './password.ts';
+import { adminRequestRoutes } from './requests.ts';
 import { adminSessions } from './sessions.ts';
 
 // Wrong guesses only: signing in correctly does not use up an attempt.
@@ -15,7 +16,7 @@ const limitGuesses = () =>
     message: { errors: { password: 'Too many wrong passwords. Try again in 15 minutes.' } },
   });
 
-export function adminRoutes(db: Database, passwordHash: string | undefined) {
+export function adminRoutes(db: Database, uploadDir: string, passwordHash: string | undefined) {
   const router = Router();
 
   router.use((_req, res, next) => {
@@ -63,6 +64,7 @@ export function adminRoutes(db: Database, passwordHash: string | undefined) {
     if (await sessions.isValid(req)) next();
     else res.status(401).json({ errors: { form: 'Please sign in again.' } });
   });
+  router.use(adminRequestRoutes(db, uploadDir));
 
   return router;
 }
