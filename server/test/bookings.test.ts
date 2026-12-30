@@ -1,35 +1,19 @@
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, test } from 'node:test';
 import { eq, sql } from 'drizzle-orm';
-import pg from 'pg';
-import { connect, runMigrations, type Database } from '../src/db/client.ts';
+import type pg from 'pg';
+import type { Database } from '../src/db/client.ts';
 import { bookings, requests } from '../src/db/schema.ts';
+import { openTestDatabase } from './database.ts';
 
 type Status = (typeof bookings.$inferSelect)['status'];
 
-const url = process.env.TEST_DATABASE_URL;
 let pool: pg.Pool;
 let db: Database;
 let requestId: number;
 
-// These tests erase data, so refuse to run on anything but a *_test database.
 before(async () => {
-  const name = url ? new URL(url).pathname.slice(1) : '';
-  assert.match(name, /^\w+_test$/, 'TEST_DATABASE_URL must name a database ending in _test');
-
-  const adminUrl = new URL(url!);
-  adminUrl.pathname = '/postgres';
-  const admin = new pg.Client({ connectionString: adminUrl.href });
-  await admin.connect();
-  try {
-    const found = await admin.query('select 1 from pg_database where datname = $1', [name]);
-    if (found.rowCount === 0) await admin.query(`create database "${name}"`);
-  } finally {
-    await admin.end();
-  }
-
-  ({ pool, db } = connect(url));
-  await runMigrations(db);
+  ({ pool, db } = await openTestDatabase());
 });
 
 after(() => pool?.end());
@@ -38,7 +22,7 @@ beforeEach(async () => {
   await db.execute(sql`truncate requests restart identity cascade`);
   const [row] = await db
     .insert(requests)
-    .values({ name: 'Test', email: 'test@example.com' })
+    .values({ name: 'Test', email: 'test@example.com', phone: '514-555-1234' })
     .returning();
   requestId = row!.id;
 });

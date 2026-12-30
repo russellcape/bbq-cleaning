@@ -16,7 +16,7 @@ export const requests = pgTable('requests', {
   id: integer().primaryKey().generatedAlwaysAsIdentity(),
   name: text().notNull(),
   email: text().notNull(),
-  phone: text(),
+  phone: text().notNull(),
   address: text(),
   message: text(),
   bbqSize: bbqSize('bbq_size'),

@@ -1,0 +1,1 @@
+ALTER TABLE "requests" ALTER COLUMN "phone" SET NOT NULL;

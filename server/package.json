@@ -7,14 +7,15 @@
     "dev": "node --env-file=../.env --watch src/server.ts",
     "start": "node --env-file-if-exists=../.env src/server.ts",
     "typecheck": "tsc --noEmit",
-    "test": "node --env-file=../.env --test",
+    "test": "node --env-file=../.env --test \"test/*.test.ts\"",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node --env-file-if-exists=../.env src/db/migrate.ts"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",
     "express": "^5.3.0",
-    "pg": "^8.23.1"
+    "pg": "^8.23.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/express": "^5.0.6",
