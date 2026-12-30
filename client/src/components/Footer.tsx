@@ -11,7 +11,7 @@ export function Footer() {
             {business.phone}
           </a>
         </p>
-        <p>{business.hours}</p>
+        <p>Open {business.hours}</p>
       </div>
     </footer>
   );

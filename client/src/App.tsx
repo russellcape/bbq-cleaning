@@ -12,7 +12,7 @@ export function App() {
         <Hero />
         {sections.map(({ id, title, Content }) => (
           <Section key={id} id={id} title={title}>
-            {Content ? <Content /> : <p>Content coming soon.</p>}
+            <Content />
           </Section>
         ))}
       </main>

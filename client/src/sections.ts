@@ -1,14 +1,15 @@
 import type { ComponentType } from 'react';
 import { BbqSizes } from './components/BbqSizes.tsx';
+import { Contact } from './components/Contact.tsx';
 import { HowItWorks } from './components/HowItWorks.tsx';
 import { Services } from './components/Services.tsx';
 
-type PageSection = { id: string; title: string; Content?: ComponentType };
+type PageSection = { id: string; title: string; Content: ComponentType };
 
 // Page sections in order. The header navigation is built from this list.
 export const sections: PageSection[] = [
   { id: 'services', title: 'Services', Content: Services },
   { id: 'how-it-works', title: 'How it works', Content: HowItWorks },
   { id: 'sizes', title: 'BBQ sizes', Content: BbqSizes },
-  { id: 'contact', title: 'Contact' },
+  { id: 'contact', title: 'Contact', Content: Contact },
 ];

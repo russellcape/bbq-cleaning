@@ -1,0 +1,21 @@
+.list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 1.5rem 2rem;
+  margin: 1.5rem 0 0;
+}
+
+.label {
+  font-weight: 700;
+  color: var(--blue);
+}
+
+.value {
+  margin: 0.25rem 0 0;
+  font-size: 1.25rem;
+}
+
+.phone {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
