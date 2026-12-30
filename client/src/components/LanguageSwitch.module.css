@@ -1,18 +1,26 @@
 .switch {
   display: flex;
-  border: 1px solid var(--white);
-  border-radius: 0.25rem;
 }
 
 .option {
-  min-height: 2rem;
-  padding: 0 0.625rem;
+  min-height: 1.75rem;
+  padding: 0 0.5rem;
   font: inherit;
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
+  line-height: 1;
   color: inherit;
   background: none;
   border: 0;
   cursor: pointer;
+  opacity: 0.75;
+}
+
+.option:last-child {
+  padding-right: 0;
+}
+
+.option + .option {
+  background: linear-gradient(currentColor, currentColor) left / 1px 0.875rem no-repeat;
 }
 
 .option:hover {
@@ -21,13 +29,14 @@
 }
 
 .option[aria-pressed='true'] {
-  color: var(--blue-dark);
+  font-weight: 700;
   text-decoration: none;
-  background: var(--white);
+  opacity: 1;
 }
 
 .option:focus-visible {
-  outline-color: var(--white);
+  outline-offset: 0;
+  opacity: 1;
 }
 
 .short {
