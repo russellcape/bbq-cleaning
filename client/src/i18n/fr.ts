@@ -32,27 +32,33 @@ export const fr: Text = {
     intro: 'Chaque nettoyage couvre tout le barbecue, à l’intérieur comme à l’extérieur.',
     items: [
       {
+        icon: 'grates',
         name: 'Grilles de cuisson et grilles de réchaud',
         detail: 'Grattées et frottées pour enlever les aliments brûlés, la graisse et la suie.',
       },
       {
+        icon: 'burners',
         name: 'Brûleurs',
         detail: 'Graisse de surface, suie et débris délicatement enlevés à la brosse.',
       },
       {
+        icon: 'heatPlates',
         name: 'Plaques de chaleur',
         detail: 'Grattées et dégraissées pour enlever la graisse et la suie accumulées.',
       },
       {
+        icon: 'interior',
         name: 'Nettoyage en profondeur de l’intérieur',
         detail:
           'Cuve, parois intérieures et couvercle nettoyés à fond pour enlever la graisse, les débris et la suie qui s’écaille.',
       },
       {
+        icon: 'tray',
         name: 'Plateau et bac à graisse',
         detail: 'Vidés, grattés et dégraissés pour enlever la graisse et les résidus accumulés.',
       },
       {
+        icon: 'exterior',
         name: 'Nettoyage et polissage de l’extérieur',
         detail: 'Couvercle, poignées, panneaux et tablettes nettoyés, et polis lorsque la surface s’y prête.',
       },
@@ -62,16 +68,19 @@ export const fr: Text = {
     chooseLink: 'formulaire de demande',
     otherItems: [
       {
+        icon: 'charcoal',
         name: 'BBQ au charbon de bois',
         detail:
           'Barbecues au charbon de bois nettoyés à l’intérieur et à l’extérieur, y compris les modèles en forme d’œuf (kamado).',
       },
       {
+        icon: 'gasket',
         name: 'Remplacement du joint d’un BBQ au charbon de bois',
         detail:
           'Pour les barbecues en forme d’œuf (kamado)\u00a0: joint usé du rebord enlevé et remplacé par un neuf.',
       },
       {
+        icon: 'kitchen',
         name: 'Cuisines extérieures',
         detail: 'Cuisines extérieures complètes nettoyées, y compris le barbecue encastré.',
       },

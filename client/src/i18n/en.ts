@@ -1,29 +1,36 @@
 import type { Service } from '../../../shared/services.ts';
+import type { ServiceIconName } from '../components/ServiceIcon.tsx';
 
-type Item = { name: string; detail: string };
+type Item = { icon: ServiceIconName; name: string; detail: string };
 
 const services: Item[] = [
   {
+    icon: 'grates',
     name: 'Cooking grates & warming racks',
     detail: 'Scraped and scrubbed to remove burnt-on food, grease and carbon buildup.',
   },
   {
+    icon: 'burners',
     name: 'Burners',
     detail: 'Surface grease, carbon buildup and loose debris carefully brushed away.',
   },
   {
+    icon: 'heatPlates',
     name: 'Heat plates',
     detail: 'Scraped and degreased to remove accumulated grease and carbon deposits.',
   },
   {
+    icon: 'interior',
     name: 'Interior deep cleaning',
     detail: 'Cookbox, interior walls and lid thoroughly cleaned to remove grease, debris and flaking carbon.',
   },
   {
+    icon: 'tray',
     name: 'Grease tray & drip pan',
     detail: 'Emptied, scraped and degreased to remove accumulated grease and residue.',
   },
   {
+    icon: 'exterior',
     name: 'Exterior cleaning & polishing',
     detail: 'Lid, handles, panels and side shelves cleaned and polished where appropriate.',
   },
@@ -31,15 +38,18 @@ const services: Item[] = [
 
 const otherServices: Item[] = [
   {
+    icon: 'charcoal',
     name: 'Charcoal BBQs',
     detail: 'Charcoal barbecues cleaned inside and out, including egg-style (kamado) models.',
   },
   {
+    icon: 'gasket',
     name: 'Charcoal BBQ gasket replacement',
     detail:
       'For egg-style (kamado) barbecues: worn gasket around the rim removed and replaced with a new one.',
   },
   {
+    icon: 'kitchen',
     name: 'Outdoor kitchens',
     detail: 'Complete outdoor kitchen setups cleaned, including the built-in barbecue.',
   },
