@@ -15,3 +15,17 @@ export async function sendRequest(data: FormData): Promise<FieldErrors | null> {
     return FAILED;
   }
 }
+
+export type OpenDay = { date: string; times: string[] };
+export type Schedule = { timeZone: string; minutes: number; days: OpenDay[] };
+
+export async function getOpenTimes(
+  bbqSize: string,
+  condition: string,
+  signal: AbortSignal,
+): Promise<Schedule> {
+  const query = new URLSearchParams({ bbqSize, condition });
+  const res = await fetch(`/api/schedule/open-times?${query}`, { signal });
+  if (!res.ok) throw new Error(`Open times failed: ${res.status}`);
+  return (await res.json()) as Schedule;
+}

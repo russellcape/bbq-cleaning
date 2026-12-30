@@ -1,0 +1,137 @@
+import { useEffect, useRef, useState } from 'react';
+import { getOpenTimes, type Schedule } from '../api.ts';
+import { formatDay, formatTimeRange } from '../dates.ts';
+import { Calendar } from './Calendar.tsx';
+import styles from './TimePicker.module.css';
+
+type Props = {
+  bbqSize: string;
+  condition: string;
+  value: string | null;
+  onChange: (start: string | null) => void;
+};
+
+type Result = { key: string; schedule: Schedule | null };
+
+export function TimePicker({ bbqSize, condition, value, onChange }: Props) {
+  const [result, setResult] = useState<Result>();
+  const [attempt, setAttempt] = useState(0);
+  const [date, setDate] = useState<string | null>(null);
+  const [notice, setNotice] = useState('');
+  const chosen = useRef({ value, onChange });
+
+  useEffect(() => {
+    chosen.current = { value, onChange };
+  });
+
+  const ready = bbqSize !== '' && condition !== '';
+  const key = `${bbqSize}/${condition}/${attempt}`;
+
+  useEffect(() => {
+    // The size and condition set the length, so a time needs both.
+    if (!ready) {
+      if (chosen.current.value) chosen.current.onChange(null);
+      return;
+    }
+    const controller = new AbortController();
+    getOpenTimes(bbqSize, condition, controller.signal)
+      .then((schedule) => {
+        const { value, onChange } = chosen.current;
+        const stillOpen = schedule.days.some((day) => value && day.times.includes(value));
+        if (value && !stillOpen) {
+          onChange(null);
+          setNotice('The time you picked is not open for this cleaning. Please pick another.');
+        }
+        setResult({ key, schedule });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setResult({ key, schedule: null });
+      });
+    return () => controller.abort();
+  }, [ready, key, bbqSize, condition]);
+
+  function pick(start: string | null) {
+    setNotice('');
+    onChange(start);
+  }
+
+  function renderTimes() {
+    if (!ready) return <p>Choose your BBQ size and condition above to see open times.</p>;
+    if (result?.key !== key) return <p role="status">Loading open times…</p>;
+    if (!result.schedule) {
+      return (
+        <p role="alert">
+          We could not load the open times.{' '}
+          <button type="button" className={styles.link} onClick={() => setAttempt(attempt + 1)}>
+            Try again
+          </button>
+        </p>
+      );
+    }
+
+    const { days, minutes, timeZone } = result.schedule;
+    const day = days.find((d) => d.date === date && d.times.length > 0);
+    const chosenDay = value && days.find((d) => d.times.includes(value));
+
+    return (
+      <>
+        <p>
+          Your cleaning takes about {minutes / 60} hours. Pick a day, then a start time.
+        </p>
+        <div className={styles.columns}>
+          <Calendar days={days} selected={day?.date ?? null} onSelect={setDate} />
+          {day && (
+            <div role="group" aria-labelledby="times-title" className={styles.times}>
+              <p id="times-title" className={styles.day}>
+                {formatDay(day.date)}
+              </p>
+              <ul className={styles.list}>
+                {day.times.map((start) => (
+                  <li key={start}>
+                    <button
+                      type="button"
+                      className={styles.time}
+                      aria-pressed={start === value}
+                      onClick={() => pick(start)}
+                    >
+                      {formatTimeRange(start, minutes, timeZone)}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+        <p role="status" className={styles.summary}>
+          {chosenDay && (
+            <>
+              Your time:{' '}
+              <strong>
+                {formatDay(chosenDay.date)}, {formatTimeRange(value, minutes, timeZone)}
+              </strong>
+            </>
+          )}
+        </p>
+        {chosenDay && (
+          <button type="button" className={styles.link} onClick={() => pick(null)}>
+            Clear time
+          </button>
+        )}
+      </>
+    );
+  }
+
+  return (
+    <div role="group" aria-labelledby="time-title" className={styles.picker}>
+      <p id="time-title" className={styles.title}>
+        Appointment time <span className={styles.optional}>(optional)</span>
+      </p>
+      {notice && (
+        <p role="alert" className={styles.notice}>
+          {notice}
+        </p>
+      )}
+      {renderTimes()}
+    </div>
+  );
+}
