@@ -1,16 +1,12 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import type { Database } from '../db/client.ts';
-import { bbqCondition, bbqSize } from '../db/schema.ts';
-import { fieldErrors } from '../requests/validation.ts';
+import { bbqDetails, fieldErrors } from '../requests/validation.ts';
 import { upcomingBookings, upcomingDaysOff } from './bookings.ts';
 import { openTimes } from './openTimes.ts';
 import { cleaningMinutes, TIME_ZONE } from './rules.ts';
 
-const query = z.object({
-  bbqSize: z.enum(bbqSize.enumValues, { error: 'Choose your BBQ size.' }),
-  condition: z.enum(bbqCondition.enumValues, { error: 'Choose the condition of your BBQ.' }),
-});
+const query = z.object(bbqDetails);
 
 export function scheduleRoutes(db: Database) {
   const router = Router();

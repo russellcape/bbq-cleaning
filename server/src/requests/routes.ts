@@ -61,7 +61,7 @@ export function requestRoutes(
           );
         }
         const booking =
-          startsAt && details.bbqSize && details.condition
+          startsAt
             ? await holdTime(
                 tx,
                 request!.id,

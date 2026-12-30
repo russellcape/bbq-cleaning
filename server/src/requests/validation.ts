@@ -27,8 +27,17 @@ export const optionalText = (label: string, max: number) =>
       .nullable(),
   );
 
-const size = z.enum(bbqSize.enumValues, { error: 'Choose your BBQ size.' });
-const condition = z.enum(bbqCondition.enumValues, { error: 'Choose the condition of your BBQ.' });
+// Left out when the customer is not sure, or wants another service.
+export const bbqDetails = {
+  bbqSize: z.preprocess(
+    blankToNull,
+    z.enum(bbqSize.enumValues, { error: 'Choose your BBQ size.' }).nullable(),
+  ),
+  condition: z.preprocess(
+    blankToNull,
+    z.enum(bbqCondition.enumValues, { error: 'Choose the condition of your BBQ.' }).nullable(),
+  ),
+};
 
 const contact = z.object({
   name: required('name', 100),
@@ -46,26 +55,29 @@ const contact = z.object({
 const writtenRequest = contact.extend({
   message: required('message', 2000),
   address: optionalText('address', 200),
-  bbqSize: z.preprocess(blankToNull, size.nullable()),
-  condition: z.preprocess(blankToNull, condition.nullable()),
+  ...bbqDetails,
   startsAt: z.preprocess(blankToNull, z.null()),
 });
 
-// Booking a time needs to know where to go and how long the cleaning takes.
+// Booking a time needs to know where to go.
 const bookingRequest = contact.extend({
   message: optionalText('message', 2000),
   address: required('address', 200),
-  bbqSize: size,
-  condition,
+  ...bbqDetails,
   startsAt: z.iso
     .datetime({ offset: true, error: 'Pick a time from the calendar.' })
     .transform((value) => new Date(value)),
 });
 
+// Without the size and condition, the message has to say what the job is.
+const describedBooking = bookingRequest.extend({ message: required('message', 2000) });
+
 export function parseRequest(body: unknown) {
-  const fields = (body ?? {}) as { startsAt?: unknown };
-  return blankToNull(fields.startsAt) === null
-    ? writtenRequest.safeParse(fields)
+  const fields = (body ?? {}) as { startsAt?: unknown; bbqSize?: unknown; condition?: unknown };
+  const isBlank = (value: unknown) => blankToNull(value) === null;
+  if (isBlank(fields.startsAt)) return writtenRequest.safeParse(fields);
+  return isBlank(fields.bbqSize) || isBlank(fields.condition)
+    ? describedBooking.safeParse(fields)
     : bookingRequest.safeParse(fields);
 }
 

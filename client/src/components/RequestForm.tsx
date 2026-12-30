@@ -17,6 +17,8 @@ export function RequestForm() {
   const [startsAt, setStartsAt] = useState<string | null>(null);
   const [booking, setBooking] = useState<Booking | null>(null);
   const [conflicts, setConflicts] = useState(0);
+  // Without the size and condition, the message has to say what the job is.
+  const needsMessage = !startsAt || !bbqSize || !condition;
   const photos = useRef<File[]>([]);
   const form = useRef<HTMLFormElement>(null);
   const alert = useRef<HTMLParagraphElement>(null);
@@ -107,17 +109,17 @@ export function RequestForm() {
       <Field name="address" label="Address" optional={!startsAt} error={errors.address}>
         {(props) => <input {...props} type="text" autoComplete="street-address" required={Boolean(startsAt)} />}
       </Field>
-      <Field name="bbqSize" label="BBQ size" optional={!startsAt} error={errors.bbqSize}>
+      <Field name="bbqSize" label="BBQ size" optional error={errors.bbqSize}>
         {(props) => (
           <select {...props} value={bbqSize} onChange={(e) => setBbqSize(e.target.value)}>
-            <option value="">Not sure</option>
+            <option value="">Not sure, or something else</option>
             <option value="small">Small: 1 or 2 burners</option>
             <option value="medium">Medium: 3 or 4 burners</option>
             <option value="large">Large: 5 or more, or built-in</option>
           </select>
         )}
       </Field>
-      <Field name="condition" label="Condition" optional={!startsAt} error={errors.condition}>
+      <Field name="condition" label="Condition" optional error={errors.condition}>
         {(props) => (
           <select {...props} value={condition} onChange={(e) => setCondition(e.target.value)}>
             <option value="">Not sure</option>
@@ -137,8 +139,8 @@ export function RequestForm() {
         />
       </div>
       <div className={styles.wide}>
-        <Field name="message" label="Message" optional={Boolean(startsAt)} error={errors.message}>
-          {(props) => <textarea {...props} rows={5} required={!startsAt} />}
+        <Field name="message" label="Message" optional={!needsMessage} error={errors.message}>
+          {(props) => <textarea {...props} rows={5} required={needsMessage} />}
         </Field>
       </div>
 

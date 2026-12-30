@@ -83,11 +83,18 @@ test('a written request without a time makes no booking', async () => {
   assert.equal(await api.db.$count(bookings), 0);
 });
 
-test('booking needs an address, size and condition, but no message', async () => {
-  const res = await send({ startsAt: at('10:00'), address: '', bbqSize: '', condition: '' });
-  assert.equal(res.status, 400);
-  assert.deepEqual(Object.keys(res.body.errors!).sort(), ['address', 'bbqSize', 'condition']);
+test('without a size and condition, a booking needs a message and holds 4 hours', async () => {
+  const other = { startsAt: at('10:00'), bbqSize: '', condition: '' };
+  const refused = await send({ ...other, address: '' });
+  assert.equal(refused.status, 400);
+  assert.deepEqual(Object.keys(refused.body.errors!).sort(), ['address', 'message']);
+  assert.equal((await send({ ...other, bbqSize: 'small' })).status, 400);
   await assertSaved(0);
+
+  const res = await send({ ...other, message: 'Replace the gasket on my egg BBQ' });
+  assert.equal(res.status, 201);
+  assert.equal(res.body.booking!.minutes, 240);
+  await assertSaved(1);
 });
 
 test('refuses times that were never offered', async () => {

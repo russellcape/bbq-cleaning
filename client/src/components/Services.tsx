@@ -63,8 +63,7 @@ export function Services() {
 
       <h3 className={styles.subtitle}>Other services</h3>
       <p className={styles.intro}>
-        For these, <a href="#request">send us a written request</a> and we will arrange a time with
-        you.
+        For these, <a href="#request">pick a time</a> and tell us what you need in the message.
       </p>
       <ServiceList items={otherServices} />
     </>

@@ -8,7 +8,7 @@ A booking website for a barbecue cleaning service. Customers describe their barb
 
 **For customers**
 - Send a written request, with up to 5 photos
-- Pick from times that are really open, based on the size and condition of the barbecue
+- Pick from times that are really open, based on how long the job should take
 - Get an email when the request arrives, and another when it is confirmed, declined, cancelled or changed
 
 **For the owner**

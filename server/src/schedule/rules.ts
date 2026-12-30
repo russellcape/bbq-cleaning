@@ -23,5 +23,7 @@ const CLEANING_MINUTES: Record<Size, Record<Condition, number>> = {
 // Lengths the owner can choose after seeing the photos.
 export const LENGTHS = [120, 180, 240] as const;
 
-export const cleaningMinutes = (size: Size, condition: Condition) =>
-  CLEANING_MINUTES[size][condition];
+// Without the size or condition, this plans for the longest job it could be.
+// The owner can shorten it later, but a job that runs over would delay the next one.
+export const cleaningMinutes = (size: Size | null, condition: Condition | null) =>
+  CLEANING_MINUTES[size ?? 'large'][condition ?? 'very_dirty'];

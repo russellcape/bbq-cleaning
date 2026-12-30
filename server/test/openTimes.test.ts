@@ -22,6 +22,9 @@ test('cleaning length depends on size and condition', () => {
   assert.equal(cleaningMinutes('medium', 'very_dirty'), 240);
   assert.equal(cleaningMinutes('large', 'normal'), 240);
   assert.equal(cleaningMinutes('large', 'very_dirty'), 240);
+  assert.equal(cleaningMinutes('small', null), 180, 'plans for the longest it could be');
+  assert.equal(cleaningMinutes(null, 'normal'), 240);
+  assert.equal(cleaningMinutes(null, null), 240);
 });
 
 test('a free day runs every 30 minutes and finishes by 8pm', () => {

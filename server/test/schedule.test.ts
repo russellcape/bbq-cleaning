@@ -60,10 +60,22 @@ test('pending and confirmed bookings take times away; declined and cancelled do 
   }
 });
 
-test('asks for a valid size and condition', async () => {
-  for (const query of ['', 'bbqSize=huge&condition=spotless', 'bbqSize=small&bbqSize=large']) {
+test('plans for the longest job when the size or condition is unknown', async () => {
+  for (const [query, minutes] of [
+    ['', 240],
+    ['bbqSize=&condition=', 240],
+    ['bbqSize=small&condition=', 180],
+  ] as const) {
     const { res, body } = await get(query);
-    assert.equal(res.status, 400);
-    assert.deepEqual(Object.keys(body.errors!).sort(), ['bbqSize', 'condition']);
+    assert.equal(res.status, 200);
+    assert.equal(body.minutes, minutes);
+    assert.ok(body.days[10]!.times.length > 0);
   }
+});
+
+test('refuses an unknown size or condition', async () => {
+  const { res, body } = await get('bbqSize=huge&condition=spotless');
+  assert.equal(res.status, 400);
+  assert.deepEqual(Object.keys(body.errors!).sort(), ['bbqSize', 'condition']);
+  assert.equal((await get('bbqSize=small&bbqSize=large')).res.status, 400);
 });

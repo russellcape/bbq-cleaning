@@ -26,15 +26,9 @@ export function TimePicker({ bbqSize, condition, value, onChange, error, refresh
     chosen.current = { value, onChange };
   });
 
-  const ready = bbqSize !== '' && condition !== '';
   const key = `${bbqSize}/${condition}/${attempt}/${refresh}`;
 
   useEffect(() => {
-    // The size and condition set the length, so a time needs both.
-    if (!ready) {
-      if (chosen.current.value) chosen.current.onChange(null);
-      return;
-    }
     const controller = new AbortController();
     getOpenTimes(bbqSize, condition, controller.signal)
       .then((schedule) => {
@@ -50,7 +44,7 @@ export function TimePicker({ bbqSize, condition, value, onChange, error, refresh
         if (!controller.signal.aborted) setResult({ key, schedule: null });
       });
     return () => controller.abort();
-  }, [ready, key, bbqSize, condition]);
+  }, [key, bbqSize, condition]);
 
   function pick(start: string | null) {
     setNotice('');
@@ -58,8 +52,10 @@ export function TimePicker({ bbqSize, condition, value, onChange, error, refresh
   }
 
   function renderTimes() {
-    if (!ready) return <p>Choose your BBQ size and condition above to see open times.</p>;
-    if (result?.key !== key) return <p role="status">Loading open times…</p>;
+    // While other times load, the ones already shown stay on screen.
+    if (!result || (!result.schedule && result.key !== key)) {
+      return <p role="status">Loading open times…</p>;
+    }
     if (!result.schedule) {
       return (
         <p role="alert">
@@ -78,7 +74,9 @@ export function TimePicker({ bbqSize, condition, value, onChange, error, refresh
     return (
       <>
         <p>
-          Your cleaning takes about {minutes / 60} hours. Pick a day, then a start time.
+          {bbqSize && condition
+            ? `Your cleaning takes about ${minutes / 60} hours. Pick a day, then a start time.`
+            : `Pick a day, then a start time. We set aside ${minutes / 60} hours until we know more about the job. Choosing your BBQ size and condition above can show more times.`}
         </p>
         <div className={styles.columns}>
           <Calendar days={days} selected={day?.date ?? null} onSelect={setDate} />
