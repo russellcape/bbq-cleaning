@@ -4,6 +4,7 @@ import { createApp } from './app.ts';
 import { connect } from './db/client.ts';
 import { startOutbox } from './email/outbox.ts';
 import { createSend } from './email/transport.ts';
+import { uploadDir } from './uploadDir.ts';
 
 const PORT = Number(process.env.PORT) || 3000;
 // Only reachable from this computer unless HOST is set.
@@ -11,7 +12,6 @@ const HOST = process.env.HOST || '127.0.0.1';
 
 const { db } = connect(process.env.DATABASE_URL);
 
-const uploadDir = process.env.UPLOAD_DIR || fileURLToPath(new URL('../uploads', import.meta.url));
 mkdirSync(uploadDir, { recursive: true });
 
 const { OWNER_EMAIL: ownerEmail, SITE_URL: siteUrl } = process.env;
