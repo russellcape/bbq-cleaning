@@ -98,95 +98,89 @@ export function RequestForm() {
 
   return (
     <form ref={form} className={styles.form} onSubmit={handleSubmit} noValidate>
-      <p className={styles.intro}>{text.form.intro}</p>
+      <p className={styles.wide}>{text.form.intro}</p>
       {errors.form && (
-        <p ref={alert} tabIndex={-1} role="alert" className={styles.alert}>
+        <p ref={alert} tabIndex={-1} role="alert" className={`${styles.wide} ${styles.alert}`}>
           {errors.form}
         </p>
       )}
 
-      <div className={styles.columns}>
-        <div className={styles.details}>
-          <Field name="name" label={text.form.name} error={errors.name}>
-            {(props) => <input {...props} type="text" autoComplete="name" required />}
-          </Field>
-          <Field name="phone" label={text.form.phone} error={errors.phone}>
-            {(props) => <input {...props} type="tel" autoComplete="tel" required />}
-          </Field>
-          <Field name="email" label={text.form.email} error={errors.email}>
-            {(props) => <input {...props} type="email" autoComplete="email" required />}
-          </Field>
-          <Field name="address" label={text.form.address} optional={!startsAt} error={errors.address}>
-            {(props) => <input {...props} type="text" autoComplete="street-address" required={Boolean(startsAt)} />}
-          </Field>
-          <div>
-            <Field name="service" label={text.form.service} error={errors.service}>
-              {(props) => (
-                <select
-                  {...props}
-                  value={service}
-                  onChange={(e) => setService(e.target.value as Service)}
-                >
-                  {Object.entries(SERVICES[language]).map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </Field>
-          </div>
-          {service === 'bbq' && (
-            <>
-              <Field name="bbqSize" label={text.form.bbqSize} optional error={errors.bbqSize}>
-                {(props) => (
-                  <select {...props} value={bbqSize} onChange={(e) => setBbqSize(e.target.value)}>
-                    <option value="">{text.form.notSure}</option>
-                    <option value="small">{text.sizes.small.option}</option>
-                    <option value="medium">{text.sizes.medium.option}</option>
-                    <option value="large">{text.sizes.large.option}</option>
-                  </select>
-                )}
-              </Field>
-              <Field name="condition" label={text.form.condition} optional error={errors.condition}>
-                {(props) => (
-                  <select {...props} value={condition} onChange={(e) => setCondition(e.target.value)}>
-                    <option value="">{text.form.notSure}</option>
-                    <option value="normal">{text.form.normal}</option>
-                    <option value="very_dirty">{text.form.veryDirty}</option>
-                  </select>
-                )}
-              </Field>
-            </>
+      <Field name="name" label={text.form.name} error={errors.name}>
+        {(props) => <input {...props} type="text" autoComplete="name" required />}
+      </Field>
+      <Field name="phone" label={text.form.phone} error={errors.phone}>
+        {(props) => <input {...props} type="tel" autoComplete="tel" required />}
+      </Field>
+      <Field name="email" label={text.form.email} error={errors.email}>
+        {(props) => <input {...props} type="email" autoComplete="email" required />}
+      </Field>
+      <Field name="address" label={text.form.address} optional={!startsAt} error={errors.address}>
+        {(props) => <input {...props} type="text" autoComplete="street-address" required={Boolean(startsAt)} />}
+      </Field>
+      <div className={styles.wide}>
+        <Field name="service" label={text.form.service} error={errors.service}>
+          {(props) => (
+            <select
+              {...props}
+              value={service}
+              onChange={(e) => setService(e.target.value as Service)}
+            >
+              {Object.entries(SERVICES[language]).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
           )}
-        </div>
-        <div className={styles.schedule}>
-          <TimePicker
-            service={service}
-            bbqSize={bbqSize}
-            condition={condition}
-            value={startsAt}
-            onChange={chooseTime}
-            error={errors.startsAt}
-            refresh={conflicts}
-          />
-        </div>
+        </Field>
+      </div>
+      {service === 'bbq' && (
+        <>
+          <Field name="bbqSize" label={text.form.bbqSize} optional error={errors.bbqSize}>
+            {(props) => (
+              <select {...props} value={bbqSize} onChange={(e) => setBbqSize(e.target.value)}>
+                <option value="">{text.form.notSure}</option>
+                <option value="small">{text.sizes.small.option}</option>
+                <option value="medium">{text.sizes.medium.option}</option>
+                <option value="large">{text.sizes.large.option}</option>
+              </select>
+            )}
+          </Field>
+          <Field name="condition" label={text.form.condition} optional error={errors.condition}>
+            {(props) => (
+              <select {...props} value={condition} onChange={(e) => setCondition(e.target.value)}>
+                <option value="">{text.form.notSure}</option>
+                <option value="normal">{text.form.normal}</option>
+                <option value="very_dirty">{text.form.veryDirty}</option>
+              </select>
+            )}
+          </Field>
+        </>
+      )}
+      <div className={styles.wide}>
+        <TimePicker
+          service={service}
+          bbqSize={bbqSize}
+          condition={condition}
+          value={startsAt}
+          onChange={chooseTime}
+          error={errors.startsAt}
+          refresh={conflicts}
+        />
+      </div>
+      <div className={styles.wide}>
+        <Field name="message" label={text.form.message} optional={!needsMessage} error={errors.message}>
+          {(props) => <textarea {...props} rows={5} required={needsMessage} />}
+        </Field>
       </div>
 
-      <div className={styles.columns}>
-        <div className={styles.message}>
-          <Field name="message" label={text.form.message} optional={!needsMessage} error={errors.message}>
-            {(props) => <textarea {...props} rows={5} required={needsMessage} />}
-          </Field>
-        </div>
-        <div className={styles.photos}>
-          <PhotoPicker
-            error={errors.photos}
-            onChange={(files) => {
-              photos.current = files;
-            }}
-          />
-        </div>
+      <div className={styles.wide}>
+        <PhotoPicker
+          error={errors.photos}
+          onChange={(files) => {
+            photos.current = files;
+          }}
+        />
       </div>
 
       {/* A trap for spam programs. People and screen readers never meet it. */}
@@ -197,7 +191,7 @@ export function RequestForm() {
         </label>
       </div>
 
-      <div className={styles.send}>
+      <div className={styles.wide}>
         <button type="submit" className={buttons.primary} aria-disabled={sending}>
           {sending ? text.form.sending : text.form.send}
         </button>

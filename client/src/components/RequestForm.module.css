@@ -1,51 +1,22 @@
-/* Columns sit side by side when they fit, and stack when they do not. */
-.form,
-.columns,
-.details {
+.form {
   display: flex;
   flex-wrap: wrap;
   gap: 1.25rem 2rem;
+  max-width: 48rem;
 }
 
-.form {
-  flex-flow: column nowrap;
-}
-
-.intro {
-  margin: 0 0 0.5rem;
-  font-size: 1.125rem;
-  text-align: center;
-}
-
-.details {
-  flex: 1 1 17rem;
-  align-content: flex-start;
-}
-
-/* One per line beside the calendar, two when there is more room. */
-.details > * {
+/* Two fields per line, or one on phones. */
+.form > * {
   flex: 1 1 min(16rem, 100%);
 }
 
-.schedule {
-  flex: 2 1 min(33rem, 100%);
+.form > .wide {
+  flex-basis: 100%;
   min-width: 0;
-}
-
-.message {
-  flex: 2 1 min(20rem, 100%);
-}
-
-.photos {
-  flex: 1 1 min(17rem, 100%);
-}
-
-.send {
-  align-self: center;
+  margin: 0;
 }
 
 .alert {
-  margin: 0;
   padding: 0.75rem 1rem;
   color: var(--error);
   background: var(--white);
@@ -63,8 +34,6 @@
 
 .thanks {
   max-width: 48rem;
-  margin: 0 auto;
-  text-align: center;
 }
 
 .thanksTitle {

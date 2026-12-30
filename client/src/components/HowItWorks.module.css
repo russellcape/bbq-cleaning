@@ -9,8 +9,7 @@
 }
 
 .step {
-  flex: 1 1 12rem;
-  text-align: center;
+  flex: 1 1 13rem;
   counter-increment: step;
 }
 
