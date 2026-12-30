@@ -1,33 +1,18 @@
 import assert from 'node:assert/strict';
-import { once } from 'node:events';
-import type { Server } from 'node:http';
-import type { AddressInfo } from 'node:net';
 import { after, before, beforeEach, test } from 'node:test';
 import { sql } from 'drizzle-orm';
-import type pg from 'pg';
-import { createApp } from '../src/app.ts';
-import type { Database } from '../src/db/client.ts';
 import { requests } from '../src/db/schema.ts';
-import { openTestDatabase } from './database.ts';
+import { startApi, type TestApi } from './api.ts';
 
-let pool: pg.Pool;
-let db: Database;
-let server: Server;
-let url: string;
+let api: TestApi;
 
 before(async () => {
-  ({ pool, db } = await openTestDatabase('requests'));
-  server = createApp(db).listen(0, '127.0.0.1');
-  await once(server, 'listening');
-  url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/requests`;
+  api = await startApi('requests');
 });
 
-after(async () => {
-  server?.close();
-  await pool?.end();
-});
+after(() => api?.close());
 
-beforeEach(() => db.execute(sql`truncate requests restart identity cascade`));
+beforeEach(() => api.db.execute(sql`truncate requests restart identity cascade`));
 
 const valid = {
   name: 'Alex Tremblay',
@@ -37,7 +22,7 @@ const valid = {
 };
 
 async function send(body: unknown) {
-  const res = await fetch(url, {
+  const res = await fetch(api.requestsUrl, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: typeof body === 'string' ? body : JSON.stringify(body),
@@ -45,7 +30,7 @@ async function send(body: unknown) {
   return { status: res.status, body: (await res.json()) as { errors?: Record<string, string> } };
 }
 
-const saved = () => db.select().from(requests);
+const saved = () => api.db.select().from(requests);
 
 test('saves a request with only the required fields', async () => {
   const res = await send({ ...valid, address: '', bbqSize: '', condition: '  ' });

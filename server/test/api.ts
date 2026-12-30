@@ -1,0 +1,29 @@
+import { once } from 'node:events';
+import { mkdtemp, rm } from 'node:fs/promises';
+import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createApp } from '../src/app.ts';
+import { openTestDatabase } from './database.ts';
+
+export type TestApi = Awaited<ReturnType<typeof startApi>>;
+
+// Runs the real API on a spare port with its own database and photo folder.
+export async function startApi(label: string) {
+  const { pool, db } = await openTestDatabase(label);
+  const uploadDir = await mkdtemp(join(tmpdir(), 'bbq-photos-'));
+  const server = createApp(db, uploadDir).listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const { port } = server.address() as AddressInfo;
+
+  return {
+    db,
+    uploadDir,
+    requestsUrl: `http://127.0.0.1:${port}/api/requests`,
+    async close() {
+      server.close();
+      await pool.end();
+      await rm(uploadDir, { recursive: true });
+    },
+  };
+}

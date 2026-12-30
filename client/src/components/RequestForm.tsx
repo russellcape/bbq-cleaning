@@ -2,12 +2,14 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { sendRequest, type FieldErrors } from '../api.ts';
 import { business } from '../business.ts';
 import { Field } from './Field.tsx';
+import { PhotoPicker } from './PhotoPicker.tsx';
 import styles from './RequestForm.module.css';
 
 export function RequestForm() {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
+  const photos = useRef<File[]>([]);
   const form = useRef<HTMLFormElement>(null);
   const alert = useRef<HTMLParagraphElement>(null);
   const thanks = useRef<HTMLHeadingElement>(null);
@@ -25,7 +27,8 @@ export function RequestForm() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (sending) return;
-    const data = Object.fromEntries(new FormData(event.currentTarget));
+    const data = new FormData(event.currentTarget);
+    for (const photo of photos.current) data.append('photos', photo);
     setSending(true);
     const problems = await sendRequest(data);
     setSending(false);
@@ -93,6 +96,15 @@ export function RequestForm() {
         <Field name="message" label="Message" error={errors.message}>
           {(props) => <textarea {...props} rows={5} required />}
         </Field>
+      </div>
+
+      <div className={styles.wide}>
+        <PhotoPicker
+          error={errors.photos}
+          onChange={(files) => {
+            photos.current = files;
+          }}
+        />
       </div>
 
       <div className={styles.wide}>

@@ -1,0 +1,82 @@
+.label {
+  font-weight: 700;
+}
+
+.optional {
+  font-weight: 400;
+}
+
+.hint {
+  margin: 0 0 0.75rem;
+}
+
+.previews {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.preview {
+  width: 8rem;
+}
+
+.image {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  background: var(--white);
+  border-radius: 0.25rem;
+}
+
+.remove {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.25rem;
+  font: inherit;
+  color: var(--blue);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.add {
+  position: relative;
+  display: inline-block;
+  padding: 0.625rem 1.25rem;
+  font-weight: 700;
+  color: var(--blue);
+  background: var(--white);
+  border: 2px solid var(--blue);
+  border-radius: 0.25rem;
+  cursor: pointer;
+}
+
+.add:hover {
+  color: var(--white);
+  background: var(--blue);
+}
+
+.add:has(:focus-visible) {
+  outline: 3px solid var(--blue-dark);
+  outline-offset: 3px;
+}
+
+/* Invisible, but still reachable by keyboard and screen readers. */
+.input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.error {
+  margin: 0.5rem 0 0;
+  color: var(--error);
+}

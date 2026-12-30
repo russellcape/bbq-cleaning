@@ -17,7 +17,7 @@ const handleError: ErrorRequestHandler = (err, _req, res, next) => {
   res.status(status).json({ errors: { form: message } });
 };
 
-export function createApp(db: Database) {
+export function createApp(db: Database, uploadDir: string) {
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '20kb' }));
@@ -32,7 +32,7 @@ export function createApp(db: Database) {
     }
   });
 
-  app.use('/api/requests', requestRoutes(db));
+  app.use('/api/requests', requestRoutes(db, uploadDir));
   app.use(handleError);
 
   return app;

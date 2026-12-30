@@ -1,3 +1,5 @@
+import { mkdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { createApp } from './app.ts';
 import { connect } from './db/client.ts';
 
@@ -7,7 +9,10 @@ const HOST = process.env.HOST || '127.0.0.1';
 
 const { db } = connect(process.env.DATABASE_URL);
 
-createApp(db).listen(PORT, HOST, (err) => {
+const uploadDir = process.env.UPLOAD_DIR || fileURLToPath(new URL('../uploads', import.meta.url));
+mkdirSync(uploadDir, { recursive: true });
+
+createApp(db, uploadDir).listen(PORT, HOST, (err) => {
   if (err) {
     console.error(`Could not start the server: ${err.message}`);
     process.exit(1);
