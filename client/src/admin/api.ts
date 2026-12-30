@@ -48,6 +48,15 @@ export class SignedOutError extends Error {}
 // The server refused a change. Its message says why.
 export class RefusedError extends Error {}
 
+export class InvalidError extends Error {
+  errors: FieldErrors;
+
+  constructor(errors: FieldErrors) {
+    super('Invalid input');
+    this.errors = errors;
+  }
+}
+
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`/api/admin${path}`, init);
   if (res.status === 401) throw new SignedOutError();
@@ -55,18 +64,23 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
     const { errors } = (await res.json()) as { errors: { form: string } };
     throw new RefusedError(errors.form);
   }
+  if (res.status === 400) {
+    throw new InvalidError(((await res.json()) as { errors: FieldErrors }).errors);
+  }
   if (!res.ok) throw new Error(`Admin request failed: ${res.status}`);
   return (await res.json()) as T;
 }
 
 export const getRequests = () => call<RequestList>('/requests');
 
-const put = (path: string, body: object) =>
+const sendJson = (method: 'POST' | 'PUT', path: string, body: object) =>
   call(path, {
-    method: 'PUT',
+    method,
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   });
+
+const put = (path: string, body: object) => sendJson('PUT', path, body);
 
 export type Decision = Exclude<BookingStatus, 'pending'>;
 
@@ -78,3 +92,18 @@ export const setLength = (bookingId: number, minutes: number) =>
   put(`/bookings/${bookingId}/length`, { minutes });
 
 export const photoUrl = (id: number) => `/api/admin/photos/${id}`;
+
+export type DayOff = {
+  id: number;
+  startsOn: string;
+  endsOn: string;
+  note: string | null;
+  // Appointments already booked on those days.
+  bookings: { id: number; name: string; startsAt: string; status: BookingStatus }[];
+};
+
+export type DaysOffList = { today: string; timeZone: string; daysOff: DayOff[] };
+
+export const getDaysOff = () => call<DaysOffList>('/days-off');
+export const addDaysOff = (input: object) => sendJson('POST', '/days-off', input);
+export const removeDaysOff = (id: number) => call(`/days-off/${id}`, { method: 'DELETE' });

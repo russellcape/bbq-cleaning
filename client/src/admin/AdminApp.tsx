@@ -1,14 +1,21 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { FieldErrors } from '../api.ts';
 import { business } from '../business.ts';
 import styles from './AdminApp.module.css';
 import { getSession, signOut } from './api.ts';
+import { DaysOff } from './DaysOff.tsx';
 import { Requests } from './Requests.tsx';
 import { SignIn } from './SignIn.tsx';
 
 type Status = 'loading' | 'signedOut' | 'signedIn';
 
+const VIEWS = [
+  { hash: '', label: 'Bookings' },
+  { hash: '#days-off', label: 'Days off' },
+];
+
 export default function AdminApp() {
+  const [hash, setHash] = useState(location.hash);
   const [status, setStatus] = useState<Status>('loading');
   const [errors, setErrors] = useState<FieldErrors>({});
 
@@ -19,6 +26,15 @@ export default function AdminApp() {
       setErrors(session.errors);
     });
   }, []);
+
+  useEffect(() => {
+    const update = () => setHash(location.hash);
+    addEventListener('hashchange', update);
+    return () => removeEventListener('hashchange', update);
+  }, []);
+
+  const showDaysOff = hash === '#days-off';
+  const handleSignedOut = useCallback(() => setStatus('signedOut'), []);
 
   async function handleSignOut() {
     const { errors } = await signOut();
@@ -35,9 +51,21 @@ export default function AdminApp() {
             {business.name}
           </a>
           {status === 'signedIn' && (
-            <button type="button" className={styles.signOut} onClick={handleSignOut}>
-              Sign out
-            </button>
+            <nav aria-label="Admin" className={styles.nav}>
+              {VIEWS.map(({ hash: target, label }) => (
+                <a
+                  key={label}
+                  className={styles.link}
+                  href={`/admin${target || '#'}`}
+                  aria-current={showDaysOff === (target === '#days-off') ? 'page' : undefined}
+                >
+                  {label}
+                </a>
+              ))}
+              <button type="button" className={styles.signOut} onClick={handleSignOut}>
+                Sign out
+              </button>
+            </nav>
           )}
         </div>
       </header>
@@ -51,8 +79,12 @@ export default function AdminApp() {
         {status === 'signedOut' && <SignIn onSignedIn={() => setStatus('signedIn')} />}
         {status === 'signedIn' && (
           <>
-            <h1 className={styles.title}>Requests and bookings</h1>
-            <Requests onSignedOut={() => setStatus('signedOut')} />
+            <h1 className={styles.title}>{showDaysOff ? 'Days off' : 'Requests and bookings'}</h1>
+            {showDaysOff ? (
+              <DaysOff onSignedOut={handleSignedOut} />
+            ) : (
+              <Requests onSignedOut={handleSignedOut} />
+            )}
           </>
         )}
       </main>

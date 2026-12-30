@@ -1,6 +1,6 @@
-import { and, eq, gt, inArray, ne, sql } from 'drizzle-orm';
+import { and, eq, gt, gte, inArray, ne, sql } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
-import { bookings } from '../db/schema.ts';
+import { bookings, daysOff } from '../db/schema.ts';
 import { closingTime, isFree, montrealDate, openTimes } from './openTimes.ts';
 import { TIME_ZONE } from './rules.ts';
 
@@ -20,12 +20,19 @@ export const upcomingBookings = (db: Pick<Database, 'select'>, now: Date, except
       ),
     );
 
+export const upcomingDaysOff = (db: Pick<Database, 'select'>, now: Date) =>
+  db
+    .select()
+    .from(daysOff)
+    .where(gte(daysOff.endsOn, montrealDate(now).toString()))
+    .orderBy(daysOff.startsOn, daysOff.id);
+
 // Any fixed number works, as long as nothing else uses it for a lock.
 const BOOKING_LOCK = 514;
 
 // Changes to bookings take turns until their transaction ends, so two of them
 // can never both see the same time as open.
-const takeTurn = (tx: Transaction) =>
+export const takeTurn = (tx: Transaction) =>
   tx.execute(sql`select pg_advisory_xact_lock(${BOOKING_LOCK})`);
 
 // Holds a time as pending, or throws TimeNotOpenError.
@@ -37,7 +44,8 @@ export async function holdTime(
 ) {
   await takeTurn(tx);
   const now = new Date();
-  const open = openTimes(now, minutes, await upcomingBookings(tx, now))
+  const busy = await upcomingBookings(tx, now);
+  const open = openTimes(now, minutes, busy, await upcomingDaysOff(tx, now))
     .flatMap((day) => day.times)
     .find((time) => new Date(time).getTime() === startsAt.getTime());
   if (!open) throw new TimeNotOpenError();

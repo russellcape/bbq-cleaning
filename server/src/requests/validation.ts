@@ -9,10 +9,10 @@ const required = (label: string, max: number) =>
     .max(max, `Keep your ${label} under ${max} characters.`);
 
 // Blank form fields arrive as empty strings: store them as null.
-const blankToNull = (value: unknown) =>
+export const blankToNull = (value: unknown) =>
   value === undefined || (typeof value === 'string' && value.trim() === '') ? null : value;
 
-const optionalText = (label: string, max: number) =>
+export const optionalText = (label: string, max: number) =>
   z.preprocess(
     blankToNull,
     z

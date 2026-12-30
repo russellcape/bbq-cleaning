@@ -1,6 +1,7 @@
 import { rules, TIME_ZONE } from './rules.ts';
 
 export type Busy = { startsAt: Date; endsAt: Date };
+export type DaysOff = { startsOn: string; endsOn: string }; // 'YYYY-MM-DD', inclusive
 export type OpenDay = { date: string; times: string[] };
 
 const MINUTE = 60_000;
@@ -22,14 +23,28 @@ export const montrealDate = (moment: Date) =>
     .toZonedDateTimeISO(TIME_ZONE)
     .toPlainDate();
 
-// Every bookable day with its open start times. Full days have an empty list.
-export function openTimes(now: Date, minutes: number, busy: Busy[]): OpenDay[] {
+// Every bookable day with its open start times. Full days and days off have an
+// empty list.
+export function openTimes(
+  now: Date,
+  minutes: number,
+  busy: Busy[],
+  daysOff: DaysOff[] = [],
+): OpenDay[] {
   const today = montrealDate(now);
   const earliest = now.getTime() + rules.noticeHours * 60 * MINUTE;
 
   const days: OpenDay[] = [];
   for (let offset = 0; offset <= rules.daysAhead; offset++) {
     const date = today.add({ days: offset });
+    const isDayOff = daysOff.some(
+      ({ startsOn, endsOn }) => startsOn <= date.toString() && date.toString() <= endsOn,
+    );
+    if (isDayOff) {
+      days.push({ date: date.toString(), times: [] });
+      continue;
+    }
+
     const closes = closingTime(date);
 
     const times: string[] = [];

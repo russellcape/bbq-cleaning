@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { check, index, integer, pgEnum, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
+import { check, date, index, integer, pgEnum, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
 
 export const bbqSize = pgEnum('bbq_size', ['small', 'medium', 'large']);
 export const bbqCondition = pgEnum('bbq_condition', ['normal', 'very_dirty']);
@@ -45,6 +45,19 @@ export const sessions = pgTable('sessions', {
   expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
   createdAt: createdAt(),
 });
+
+// Whole days when customers cannot book, first and last day included.
+export const daysOff = pgTable(
+  'days_off',
+  {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    startsOn: date('starts_on').notNull(),
+    endsOn: date('ends_on').notNull(),
+    note: text(),
+    createdAt: createdAt(),
+  },
+  (t) => [check('days_off_ends_after_start', sql`${t.endsOn} >= ${t.startsOn}`)],
+);
 
 // Overlaps are blocked by the bookings_no_overlap constraint, which Drizzle
 // cannot describe here. It is defined in the bookings_no_overlap migration.

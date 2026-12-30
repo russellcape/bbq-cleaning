@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import type { Database } from '../db/client.ts';
+import { daysOffRoutes } from './daysOff.ts';
 import { MAX_PASSWORD_LENGTH, verifyPassword } from './password.ts';
 import { adminRequestRoutes } from './requests.ts';
 import { adminSessions } from './sessions.ts';
@@ -65,6 +66,7 @@ export function adminRoutes(db: Database, uploadDir: string, passwordHash: strin
     else res.status(401).json({ errors: { form: 'Please sign in again.' } });
   });
   router.use(adminRequestRoutes(db, uploadDir));
+  router.use('/days-off', daysOffRoutes(db));
 
   return router;
 }

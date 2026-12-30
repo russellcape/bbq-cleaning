@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { Database } from '../db/client.ts';
 import { bbqCondition, bbqSize } from '../db/schema.ts';
 import { fieldErrors } from '../requests/validation.ts';
-import { upcomingBookings } from './bookings.ts';
+import { upcomingBookings, upcomingDaysOff } from './bookings.ts';
 import { openTimes } from './openTimes.ts';
 import { cleaningMinutes, TIME_ZONE } from './rules.ts';
 
@@ -24,10 +24,13 @@ export function scheduleRoutes(db: Database) {
     }
     const now = new Date();
     const minutes = cleaningMinutes(input.data.bbqSize, input.data.condition);
-    const busy = await upcomingBookings(db, now);
+    const [busy, daysOff] = await Promise.all([
+      upcomingBookings(db, now),
+      upcomingDaysOff(db, now),
+    ]);
 
     res.set('Cache-Control', 'no-store');
-    res.json({ timeZone: TIME_ZONE, minutes, days: openTimes(now, minutes, busy) });
+    res.json({ timeZone: TIME_ZONE, minutes, days: openTimes(now, minutes, busy, daysOff) });
   });
 
   return router;

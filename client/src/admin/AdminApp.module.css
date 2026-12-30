@@ -21,6 +21,29 @@
   text-decoration: none;
 }
 
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.5rem;
+  align-items: center;
+}
+
+.link {
+  padding: 0.5rem 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.link:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.link[aria-current='page'] {
+  font-weight: 700;
+  box-shadow: inset 0 -3px var(--white);
+}
+
 .signOut {
   min-height: 2.75rem;
   padding: 0;

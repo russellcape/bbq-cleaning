@@ -8,6 +8,12 @@ const format = (options: Intl.DateTimeFormatOptions) => {
 };
 
 export const formatDay = format({ weekday: 'long', month: 'long', day: 'numeric' });
+export const formatFullDay = format({
+  weekday: 'long',
+  month: 'long',
+  day: 'numeric',
+  year: 'numeric',
+});
 const formatMonthOf = format({ month: 'long', year: 'numeric' });
 export const formatMonth = (month: string) => formatMonthOf(`${month}-01`);
 
