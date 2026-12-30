@@ -21,3 +21,23 @@
   cursor: progress;
   opacity: 0.8;
 }
+
+.secondary {
+  padding: calc(0.75rem - 2px) calc(1.5rem - 2px);
+  font: inherit;
+  font-weight: 700;
+  color: var(--blue);
+  background: var(--white);
+  border: 2px solid var(--blue);
+  border-radius: 0.25rem;
+  cursor: pointer;
+}
+
+.secondary:hover {
+  color: var(--white);
+  background: var(--blue);
+}
+
+.secondary:focus-visible {
+  outline-color: var(--blue-dark);
+}

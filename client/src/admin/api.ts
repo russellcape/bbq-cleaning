@@ -45,21 +45,36 @@ export type CustomerRequest = {
 export type RequestList = { timeZone: string; requests: CustomerRequest[] };
 
 export class SignedOutError extends Error {}
+// The server refused a change. Its message says why.
+export class RefusedError extends Error {}
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`/api/admin${path}`, init);
   if (res.status === 401) throw new SignedOutError();
+  if (res.status === 409) {
+    const { errors } = (await res.json()) as { errors: { form: string } };
+    throw new RefusedError(errors.form);
+  }
   if (!res.ok) throw new Error(`Admin request failed: ${res.status}`);
   return (await res.json()) as T;
 }
 
 export const getRequests = () => call<RequestList>('/requests');
 
-export const setHandled = (id: number, handled: boolean) =>
-  call(`/requests/${id}/handled`, {
+const put = (path: string, body: object) =>
+  call(path, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ handled }),
+    body: JSON.stringify(body),
   });
+
+export type Decision = Exclude<BookingStatus, 'pending'>;
+
+export const setHandled = (id: number, handled: boolean) =>
+  put(`/requests/${id}/handled`, { handled });
+export const setStatus = (bookingId: number, status: Decision) =>
+  put(`/bookings/${bookingId}/status`, { status });
+export const setLength = (bookingId: number, minutes: number) =>
+  put(`/bookings/${bookingId}/length`, { minutes });
 
 export const photoUrl = (id: number) => `/api/admin/photos/${id}`;

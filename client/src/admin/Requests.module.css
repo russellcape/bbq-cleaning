@@ -37,3 +37,22 @@
 .empty {
   margin: 0;
 }
+
+/* Shown briefly at the bottom of the screen after each change. */
+.done {
+  position: sticky;
+  bottom: 1rem;
+  width: fit-content;
+  margin: 2rem 0 0;
+  color: var(--white);
+  background: var(--blue-dark);
+  border-radius: 0.25rem;
+}
+
+.done:not(:empty) {
+  padding: 0.75rem 1.25rem;
+}
+
+.done:focus {
+  outline: none;
+}

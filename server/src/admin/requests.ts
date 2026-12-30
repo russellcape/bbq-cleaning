@@ -3,13 +3,30 @@ import { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
 import type { Database } from '../db/client.ts';
 import { bookings, photos, requests } from '../db/schema.ts';
-import { TIME_ZONE } from '../schedule/rules.ts';
+import { BookingChangeError, changeLength, decide } from '../schedule/bookings.ts';
+import { LENGTHS, TIME_ZONE } from '../schedule/rules.ts';
 
 const idParam = z.coerce.number().int().positive().max(2_147_483_647);
 const handledInput = z.object({ handled: z.boolean() });
+const statusInput = z.object({ status: z.enum(['confirmed', 'declined', 'cancelled']) });
+const lengthInput = z.object({ minutes: z.literal(LENGTHS) });
 
 const notFound = (res: Response) =>
   res.status(404).json({ errors: { form: 'We could not find that.' } });
+
+const badRequest = (res: Response) =>
+  res.status(400).json({ errors: { form: 'We could not read your request.' } });
+
+// Answers with the outcome of a change to one booking.
+async function sendChange(res: Response, change: Promise<boolean>) {
+  try {
+    if (await change) res.json({ ok: true });
+    else notFound(res);
+  } catch (err) {
+    if (!(err instanceof BookingChangeError)) throw err;
+    res.status(409).json({ errors: { form: err.message } });
+  }
+}
 
 // Customer details: only mount this behind the sign-in check.
 export function adminRequestRoutes(db: Database, uploadDir: string) {
@@ -48,10 +65,7 @@ export function adminRequestRoutes(db: Database, uploadDir: string) {
   router.put('/requests/:id/handled', async (req: Request, res) => {
     const id = idParam.safeParse(req.params.id);
     const input = handledInput.safeParse(req.body);
-    if (!input.success) {
-      res.status(400).json({ errors: { form: 'We could not read your request.' } });
-      return;
-    }
+    if (!input.success) return void badRequest(res);
     if (!id.success) return void notFound(res);
     const updated = await db
       .update(requests)
@@ -65,6 +79,22 @@ export function adminRequestRoutes(db: Database, uploadDir: string) {
       .returning({ id: requests.id });
     if (updated.length === 0) return void notFound(res);
     res.json({ ok: true });
+  });
+
+  router.put('/bookings/:id/status', async (req: Request, res) => {
+    const id = idParam.safeParse(req.params.id);
+    const input = statusInput.safeParse(req.body);
+    if (!input.success) return void badRequest(res);
+    if (!id.success) return void notFound(res);
+    await sendChange(res, decide(db, id.data, input.data.status));
+  });
+
+  router.put('/bookings/:id/length', async (req: Request, res) => {
+    const id = idParam.safeParse(req.params.id);
+    const input = lengthInput.safeParse(req.body);
+    if (!input.success) return void badRequest(res);
+    if (!id.success) return void notFound(res);
+    await sendChange(res, changeLength(db, id.data, input.data.minutes));
   });
 
   router.get('/photos/:id', async (req: Request, res, next) => {

@@ -20,5 +20,8 @@ const CLEANING_MINUTES: Record<Size, Record<Condition, number>> = {
   large: { normal: 240, very_dirty: 240 },
 };
 
+// Lengths the owner can choose after seeing the photos.
+export const LENGTHS = [120, 180, 240] as const;
+
 export const cleaningMinutes = (size: Size, condition: Condition) =>
   CLEANING_MINUTES[size][condition];

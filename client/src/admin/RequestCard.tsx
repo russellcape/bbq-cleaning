@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import buttons from '../components/Button.module.css';
 import { formatMoment, formatTimeRange } from '../dates.ts';
-import { photoUrl, type CustomerRequest } from './api.ts';
+import { photoUrl, setHandled, type CustomerRequest } from './api.ts';
+import { BookingActions } from './BookingActions.tsx';
 import { statusOf } from './groupRequests.ts';
 import styles from './RequestCard.module.css';
 
@@ -12,10 +13,10 @@ type Props = {
   request: CustomerRequest;
   timeZone: string;
   startOpen: boolean;
-  onHandled: (handled: boolean) => void;
+  onChange: (change: () => Promise<unknown>, done: string) => Promise<string | undefined>;
 };
 
-export function RequestCard({ request, timeZone, startOpen, onHandled }: Props) {
+export function RequestCard({ request, timeZone, startOpen, onChange }: Props) {
   const { booking, photoIds } = request;
   const minutes = booking
     ? (Date.parse(booking.endsAt) - Date.parse(booking.startsAt)) / 60_000
@@ -67,11 +68,26 @@ export function RequestCard({ request, timeZone, startOpen, onHandled }: Props) 
             ))}
           </ul>
         )}
-        {!booking && (
+        {booking ? (
+          <BookingActions
+            key={minutes}
+            booking={booking}
+            name={request.name}
+            minutes={minutes}
+            onChange={onChange}
+          />
+        ) : (
           <button
             type="button"
             className={buttons.primary}
-            onClick={() => onHandled(!request.handledAt)}
+            onClick={() =>
+              onChange(
+                () => setHandled(request.id, !request.handledAt),
+                request.handledAt
+                  ? `${request.name} needs your attention again.`
+                  : `${request.name} is marked as handled.`,
+              )
+            }
           >
             {request.handledAt ? 'Move back to attention' : 'Mark as handled'}
           </button>

@@ -5,32 +5,38 @@ export type OpenDay = { date: string; times: string[] };
 
 const MINUTE = 60_000;
 
-// Every bookable day with its open start times. Full days have an empty list.
-export function openTimes(now: Date, minutes: number, busy: Busy[]): OpenDay[] {
-  const today = Temporal.Instant.fromEpochMilliseconds(now.getTime())
+// True when nothing overlaps, counting the travel time on both sides.
+export function isFree(start: number, end: number, busy: Busy[]) {
+  const travel = rules.travelMinutes * MINUTE;
+  return busy.every(
+    ({ startsAt, endsAt }) =>
+      end + travel <= startsAt.getTime() || start >= endsAt.getTime() + travel,
+  );
+}
+
+export const closingTime = (date: Temporal.PlainDate) =>
+  date.toZonedDateTime({ timeZone: TIME_ZONE, plainTime: rules.closes }).epochMilliseconds;
+
+export const montrealDate = (moment: Date) =>
+  Temporal.Instant.fromEpochMilliseconds(moment.getTime())
     .toZonedDateTimeISO(TIME_ZONE)
     .toPlainDate();
-  const earliest = now.getTime() + rules.noticeHours * 60 * MINUTE;
-  const travel = rules.travelMinutes * MINUTE;
 
-  const isFree = (start: number, end: number) =>
-    busy.every(
-      ({ startsAt, endsAt }) =>
-        end + travel <= startsAt.getTime() || start >= endsAt.getTime() + travel,
-    );
+// Every bookable day with its open start times. Full days have an empty list.
+export function openTimes(now: Date, minutes: number, busy: Busy[]): OpenDay[] {
+  const today = montrealDate(now);
+  const earliest = now.getTime() + rules.noticeHours * 60 * MINUTE;
 
   const days: OpenDay[] = [];
   for (let offset = 0; offset <= rules.daysAhead; offset++) {
     const date = today.add({ days: offset });
-    const at = (plainTime: Temporal.PlainTime) =>
-      date.toZonedDateTime({ timeZone: TIME_ZONE, plainTime });
-    const closes = at(rules.closes).epochMilliseconds;
+    const closes = closingTime(date);
 
     const times: string[] = [];
-    let start = at(rules.opens);
+    let start = date.toZonedDateTime({ timeZone: TIME_ZONE, plainTime: rules.opens });
     while (start.epochMilliseconds + minutes * MINUTE <= closes) {
       const from = start.epochMilliseconds;
-      if (from >= earliest && isFree(from, from + minutes * MINUTE)) {
+      if (from >= earliest && isFree(from, from + minutes * MINUTE, busy)) {
         times.push(start.toString({ timeZoneName: 'never', smallestUnit: 'second' }));
       }
       start = start.add({ minutes: rules.startEveryMinutes });

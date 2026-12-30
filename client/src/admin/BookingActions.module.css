@@ -1,0 +1,41 @@
+.actions {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.problem {
+  margin: 0;
+  font-weight: 700;
+  color: var(--error);
+}
+
+.length,
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.length label {
+  font-weight: 700;
+}
+
+.select {
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  font: inherit;
+  color: var(--text);
+  background: var(--white);
+  border: 1px solid #5f7488;
+  border-radius: 0.25rem;
+}
+
+.select:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 1px;
+}
+
+.question {
+  margin: 0 0 0.75rem;
+}
