@@ -16,7 +16,7 @@ export function BbqSizes() {
     <>
       <ul className={styles.sizes}>
         {sizes.map(({ size, minutes, burners, bodyWidth }) => (
-          <li key={size}>
+          <li key={size} className={styles.size}>
             <BbqIllustration burners={burners} bodyWidth={bodyWidth} />
             <h3 className={styles.name}>{text.sizes[size].name}</h3>
             <p className={styles.text}>{text.sizes[size].description}</p>

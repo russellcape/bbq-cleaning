@@ -1,7 +1,6 @@
 .drawing {
   display: block;
-  width: 100%;
-  max-width: 16rem;
+  max-width: 100%;
 }
 
 .dark {

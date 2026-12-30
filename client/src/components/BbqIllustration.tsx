@@ -2,18 +2,24 @@ import styles from './BbqIllustration.module.css';
 
 type Props = { burners: number; bodyWidth: number };
 
-const VIEW_WIDTH = 260;
+const UNITS_PER_REM = 16.25;
 const SHELF = 28;
 
 // Decorative drawing: the text beside it gives the same information.
 export function BbqIllustration({ burners, bodyWidth }: Props) {
+  const width = bodyWidth + SHELF * 2;
   const left = SHELF;
   const right = left + bodyWidth;
   const middle = left + bodyWidth / 2;
   const knobGap = bodyWidth / burners;
 
   return (
-    <svg className={styles.drawing} viewBox={`0 0 ${VIEW_WIDTH} 170`} aria-hidden="true">
+    <svg
+      className={styles.drawing}
+      style={{ width: `${width / UNITS_PER_REM}rem` }}
+      viewBox={`0 0 ${width} 170`}
+      aria-hidden="true"
+    >
       <path
         className={styles.dark}
         d={`M${left} 72 V50 Q${left} 18 ${left + 32} 18 H${right - 32} Q${right} 18 ${right} 50 V72 Z`}
