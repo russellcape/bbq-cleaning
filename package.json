@@ -1,7 +1,7 @@
 {
   "name": "bbq-cleaning",
   "version": "0.1.0",
-  "description": "Website for Montreal BBQ Cleaning Service",
+  "description": "Website for BBQ Cleaning Service",
   "private": true,
   "type": "module",
   "engines": {

@@ -1,4 +1,4 @@
-# Montreal BBQ Cleaning Service
+# BBQ Cleaning Service
 
 A booking website for a barbecue cleaning service. Customers describe their barbecue, add photos and pick an open time. The owner reviews each request on a private admin page, and both sides are kept up to date by email.
 

@@ -1,5 +1,5 @@
 export const business = {
-  name: 'Montreal BBQ Cleaning Service',
+  name: 'BBQ Cleaning Service',
   tagline: 'We clean your barbecue at your home, anywhere in Montreal.',
   // Placeholder number.
   phone: '514-555-1234',
