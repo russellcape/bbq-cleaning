@@ -1,6 +1,7 @@
 .intro {
   margin: 0 0 1.5rem;
   font-size: 1.125rem;
+  text-align: center;
 }
 
 .intro a {
@@ -13,18 +14,20 @@
   font-size: 1.5rem;
   line-height: 1.25;
   color: var(--blue-dark);
+  text-align: center;
 }
 
 .list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem 2rem;
   margin: 0;
 }
 
 .item {
-  display: grid;
-  grid-template-columns: 16rem 1fr;
-  gap: 0 2rem;
-  padding: 0.875rem 0;
-  border-top: 1px solid #c5d3df;
+  flex: 1 1 17rem;
+  padding-top: 0.875rem;
+  border-top: 2px solid var(--blue);
 }
 
 .name {
@@ -33,11 +36,5 @@
 }
 
 .detail {
-  margin: 0;
-}
-
-@media (max-width: 40rem) {
-  .item {
-    grid-template-columns: 1fr;
-  }
+  margin: 0.25rem 0 0;
 }

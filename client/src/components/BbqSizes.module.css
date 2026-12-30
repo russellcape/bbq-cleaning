@@ -1,7 +1,8 @@
 .sizes {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 2rem;
+  justify-content: space-around;
   margin: 1.5rem 0 0;
   padding: 0;
   list-style: none;
@@ -9,7 +10,6 @@
 
 /* As wide as its drawing, so the words are centered under it. */
 .size {
-  width: fit-content;
   text-align: center;
 }
 
@@ -25,4 +25,5 @@
 
 .note {
   margin: 2rem 0 0;
+  text-align: center;
 }

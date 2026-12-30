@@ -1,12 +1,12 @@
 import styles from './BbqIllustration.module.css';
 
-type Props = { burners: number; bodyWidth: number };
+type Props = { burners: number; bodyWidth: number; scale?: number };
 
 const UNITS_PER_REM = 16.25;
 const SHELF = 28;
 
 // Decorative drawing: the text beside it gives the same information.
-export function BbqIllustration({ burners, bodyWidth }: Props) {
+export function BbqIllustration({ burners, bodyWidth, scale = 1 }: Props) {
   const width = bodyWidth + SHELF * 2;
   const left = SHELF;
   const right = left + bodyWidth;
@@ -16,7 +16,7 @@ export function BbqIllustration({ burners, bodyWidth }: Props) {
   return (
     <svg
       className={styles.drawing}
-      style={{ width: `${width / UNITS_PER_REM}rem` }}
+      style={{ width: `${(width / UNITS_PER_REM) * scale}rem` }}
       viewBox={`0 0 ${width} 170`}
       aria-hidden="true"
     >

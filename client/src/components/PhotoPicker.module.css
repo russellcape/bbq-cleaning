@@ -47,7 +47,7 @@
 
 .add {
   position: relative;
-  display: inline-block;
+  display: inline-flex;
   padding: 0.625rem 1.25rem;
   font-weight: 700;
   color: var(--blue);

@@ -3,16 +3,22 @@
 }
 
 .form {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+  display: flex;
+  flex-direction: column;
   gap: 1.25rem;
-  align-items: start;
+  align-items: flex-start;
   max-width: 48rem;
 }
 
-.form button {
-  grid-column: 1 / -1;
-  justify-self: start;
+.fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  width: 100%;
+}
+
+.fields > * {
+  flex: 1 1 min(12rem, 100%);
 }
 
 .done {

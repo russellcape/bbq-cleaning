@@ -4,9 +4,24 @@
 }
 
 .inner {
+  display: flex;
+  gap: 2rem;
+  align-items: center;
+  justify-content: space-between;
   max-width: var(--page-width);
   margin: 0 auto;
   padding: clamp(3rem, 9vw, 6.5rem) var(--gutter);
+}
+
+.drawing {
+  padding-right: 2rem;
+}
+
+/* Only where there is room beside the words. */
+@media (max-width: 60rem) {
+  .drawing {
+    display: none;
+  }
 }
 
 .title {

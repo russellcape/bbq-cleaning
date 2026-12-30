@@ -75,9 +75,10 @@
 }
 
 .signIn {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 1.25rem;
-  justify-items: start;
+  align-items: flex-start;
   max-width: 22rem;
 }
 

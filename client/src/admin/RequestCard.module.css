@@ -5,12 +5,23 @@
 }
 
 .summary {
-  display: grid;
-  grid-template-columns: 1fr 2fr 9rem;
+  display: flex;
   gap: 0.125rem 1.5rem;
   align-items: baseline;
   padding: 0.875rem 1.25rem;
   cursor: pointer;
+}
+
+.summary > * {
+  flex: 2 1 0;
+}
+
+.summary > .name {
+  flex-grow: 1;
+}
+
+.summary > .status {
+  flex: 0 0 9rem;
 }
 
 .summary:hover .name {
@@ -33,9 +44,10 @@
 }
 
 .body {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 1.25rem;
-  justify-items: start;
+  align-items: flex-start;
   padding: 0.5rem 1.25rem 1.25rem;
 }
 
@@ -45,17 +57,18 @@
 }
 
 .row {
-  display: grid;
-  grid-template-columns: 7rem 1fr;
+  display: flex;
   gap: 1rem;
   padding: 0.25rem 0;
 }
 
 .label {
+  flex: 0 0 7rem;
   font-weight: 700;
 }
 
 .value {
+  flex: 1;
   min-width: 0;
   margin: 0;
   overflow-wrap: anywhere;
@@ -89,10 +102,17 @@
 
 @media (max-width: 45rem) {
   .summary {
-    grid-template-columns: 1fr;
+    flex-direction: column;
+    align-items: stretch;
   }
 
-  .row {
-    grid-template-columns: 5.5rem 1fr;
+  .summary > .name,
+  .summary > .status,
+  .summary > * {
+    flex: none;
+  }
+
+  .label {
+    flex-basis: 5.5rem;
   }
 }

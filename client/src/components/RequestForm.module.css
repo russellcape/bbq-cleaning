@@ -1,16 +1,51 @@
-.form {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+/* Columns sit side by side when they fit, and stack when they do not. */
+.form,
+.columns,
+.details {
+  display: flex;
+  flex-wrap: wrap;
   gap: 1.25rem 2rem;
-  max-width: 48rem;
 }
 
-.wide {
-  grid-column: 1 / -1;
-  margin: 0;
+.form {
+  flex-flow: column nowrap;
+}
+
+.intro {
+  margin: 0 0 0.5rem;
+  font-size: 1.125rem;
+  text-align: center;
+}
+
+.details {
+  flex: 1 1 17rem;
+  align-content: flex-start;
+}
+
+/* One per line beside the calendar, two when there is more room. */
+.details > * {
+  flex: 1 1 min(16rem, 100%);
+}
+
+.schedule {
+  flex: 2 1 min(33rem, 100%);
+  min-width: 0;
+}
+
+.message {
+  flex: 2 1 min(20rem, 100%);
+}
+
+.photos {
+  flex: 1 1 min(17rem, 100%);
+}
+
+.send {
+  align-self: center;
 }
 
 .alert {
+  margin: 0;
   padding: 0.75rem 1rem;
   color: var(--error);
   background: var(--white);
@@ -28,6 +63,8 @@
 
 .thanks {
   max-width: 48rem;
+  margin: 0 auto;
+  text-align: center;
 }
 
 .thanksTitle {

@@ -73,24 +73,26 @@ export function DaysOff({ onSignedOut }: { onSignedOut: () => void }) {
         Customers cannot book on days you block. Appointments they already have stay in place.
       </p>
       <form ref={form} className={styles.form} onSubmit={handleSubmit} noValidate>
-        <Field name="startsOn" label="First day" error={errors.startsOn}>
-          {(props) => (
-            <input
-              {...props}
-              type="date"
-              min={list?.today}
-              value={firstDay}
-              onChange={(event) => setFirstDay(event.target.value)}
-              required
-            />
-          )}
-        </Field>
-        <Field name="endsOn" label="Last day" optional error={errors.endsOn}>
-          {(props) => <input {...props} type="date" min={firstDay || list?.today} />}
-        </Field>
-        <Field name="note" label="Private note" optional error={errors.note}>
-          {(props) => <input {...props} type="text" />}
-        </Field>
+        <div className={styles.fields}>
+          <Field name="startsOn" label="First day" error={errors.startsOn}>
+            {(props) => (
+              <input
+                {...props}
+                type="date"
+                min={list?.today}
+                value={firstDay}
+                onChange={(event) => setFirstDay(event.target.value)}
+                required
+              />
+            )}
+          </Field>
+          <Field name="endsOn" label="Last day" optional error={errors.endsOn}>
+            {(props) => <input {...props} type="date" min={firstDay || list?.today} />}
+          </Field>
+          <Field name="note" label="Private note" optional error={errors.note}>
+            {(props) => <input {...props} type="text" />}
+          </Field>
+        </div>
         <button type="submit" className={buttons.primary} aria-disabled={busy}>
           Block days
         </button>

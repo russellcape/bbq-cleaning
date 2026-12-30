@@ -1,5 +1,6 @@
 .actions {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 1.25rem;
 }
 
@@ -54,7 +55,8 @@
 }
 
 .note {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 0.25rem;
   max-width: 32rem;
   margin: 0.25rem 0 1rem;

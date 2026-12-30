@@ -4,13 +4,17 @@
 }
 
 .inner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 2rem;
+  justify-content: space-between;
   max-width: var(--page-width);
   margin: 0 auto;
   padding: 2.5rem var(--gutter);
 }
 
 .inner p {
-  margin: 0 0 0.25rem;
+  margin: 0;
 }
 
 .name {

@@ -1,6 +1,6 @@
 .steps {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 2rem;
   margin: 1.5rem 0 0;
   padding: 0;
@@ -9,6 +9,8 @@
 }
 
 .step {
+  flex: 1 1 12rem;
+  text-align: center;
   counter-increment: step;
 }
 
