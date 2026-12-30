@@ -9,13 +9,15 @@ import {
   UnreadablePhotoError,
   type ProcessedPhoto,
 } from './photos.ts';
-import { fieldErrors, requestInput } from './validation.ts';
+import { holdTime, TimeNotOpenError } from '../schedule/bookings.ts';
+import { cleaningMinutes } from '../schedule/rules.ts';
+import { fieldErrors, parseRequest } from './validation.ts';
 
 export function requestRoutes(db: Database, uploadDir: string) {
   const router = Router();
 
   router.post('/', receivePhotos, async (req, res) => {
-    const input = requestInput.safeParse(req.body ?? {});
+    const input = parseRequest(req.body);
     if (!input.success) {
       res.status(400).json({ errors: fieldErrors(input.error) });
       return;
@@ -30,13 +32,14 @@ export function requestRoutes(db: Database, uploadDir: string) {
       return;
     }
 
-    // Save the request and its photos together, or not at all.
+    // Save the request, its photos and its booking together, or not at all.
+    const { startsAt, ...details } = input.data;
     try {
       await savePhotos(uploadDir, processed);
-      await db.transaction(async (tx) => {
+      const booking = await db.transaction(async (tx) => {
         const [request] = await tx
           .insert(requests)
-          .values(input.data)
+          .values(details)
           .returning({ id: requests.id });
         if (processed.length > 0) {
           await tx.insert(photos).values(
@@ -47,12 +50,18 @@ export function requestRoutes(db: Database, uploadDir: string) {
             })),
           );
         }
+        if (!startsAt || !details.bbqSize || !details.condition) return null;
+        const minutes = cleaningMinutes(details.bbqSize, details.condition);
+        return holdTime(tx, request!.id, startsAt, minutes);
       });
+      res.status(201).json({ ok: true, booking });
     } catch (err) {
       await deletePhotos(uploadDir, processed);
-      throw err;
+      if (!(err instanceof TimeNotOpenError)) throw err;
+      res.status(409).json({
+        errors: { startsAt: 'Sorry, that time is no longer open. Please pick another.' },
+      });
     }
-    res.status(201).json({ ok: true });
   });
 
   return router;

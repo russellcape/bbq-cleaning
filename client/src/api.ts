@@ -4,15 +4,20 @@ const FAILED: FieldErrors = {
   form: 'We could not send your request. Please try again, or call us instead.',
 };
 
-// Returns the problems to show, or null once the request is saved.
-export async function sendRequest(data: FormData): Promise<FieldErrors | null> {
+export type Booking = { startsAt: string; minutes: number; timeZone: string };
+
+type SendResult =
+  | { errors: FieldErrors; booking?: undefined }
+  | { errors: null; booking: Booking | null };
+
+export async function sendRequest(data: FormData): Promise<SendResult> {
   try {
     const res = await fetch('/api/requests', { method: 'POST', body: data });
-    if (res.ok) return null;
-    const body = (await res.json()) as { errors?: FieldErrors };
-    return body.errors ?? FAILED;
+    const body = (await res.json()) as { errors?: FieldErrors; booking?: Booking | null };
+    if (res.ok) return { errors: null, booking: body.booking ?? null };
+    return { errors: body.errors ?? FAILED };
   } catch {
-    return FAILED;
+    return { errors: FAILED };
   }
 }
 

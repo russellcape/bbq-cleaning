@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { sendRequest, type FieldErrors } from '../api.ts';
+import { sendRequest, type Booking, type FieldErrors } from '../api.ts';
 import { business } from '../business.ts';
+import { formatDay, formatTimeRange } from '../dates.ts';
 import { Field } from './Field.tsx';
 import { PhotoPicker } from './PhotoPicker.tsx';
 import { TimePicker } from './TimePicker.tsx';
@@ -13,6 +14,8 @@ export function RequestForm() {
   const [bbqSize, setBbqSize] = useState('');
   const [condition, setCondition] = useState('');
   const [startsAt, setStartsAt] = useState<string | null>(null);
+  const [booking, setBooking] = useState<Booking | null>(null);
+  const [conflicts, setConflicts] = useState(0);
   const photos = useRef<File[]>([]);
   const form = useRef<HTMLFormElement>(null);
   const alert = useRef<HTMLParagraphElement>(null);
@@ -20,7 +23,9 @@ export function RequestForm() {
 
   // Take the customer to the first problem, or to the general message.
   useEffect(() => {
-    const field = form.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
+    const field = form.current?.querySelector<HTMLElement>(
+      '[aria-invalid="true"], [data-form-error]',
+    );
     (field ?? alert.current)?.focus();
   }, [errors]);
 
@@ -33,19 +38,43 @@ export function RequestForm() {
     if (sending) return;
     const data = new FormData(event.currentTarget);
     for (const photo of photos.current) data.append('photos', photo);
+    if (startsAt) data.append('startsAt', startsAt);
     setSending(true);
-    const problems = await sendRequest(data);
+    const result = await sendRequest(data);
     setSending(false);
-    if (problems) setErrors(problems);
-    else setSent(true);
+    if (result.errors) {
+      setErrors(result.errors);
+      if (result.errors.startsAt) {
+        setStartsAt(null);
+        setConflicts((count) => count + 1);
+      }
+    } else {
+      setBooking(result.booking);
+      setSent(true);
+    }
+  }
+
+  function chooseTime(start: string | null) {
+    setStartsAt(start);
+    if (start && errors.startsAt) setErrors({});
   }
 
   if (sent) {
     return (
       <div className={styles.thanks}>
         <h3 ref={thanks} tabIndex={-1} className={styles.thanksTitle}>
-          Thank you, we have your request
+          {booking ? 'Thank you, we are holding your time' : 'Thank you, we have your request'}
         </h3>
+        {booking && (
+          <p>
+            <strong>
+              {formatDay(booking.startsAt.slice(0, 10))},{' '}
+              {formatTimeRange(booking.startsAt, booking.minutes, booking.timeZone)}
+            </strong>
+            <br />
+            This appointment is not confirmed yet. We will review your request first.
+          </p>
+        )}
         <p>
           We will get back to you soon. If you need to change something, call us at{' '}
           <a href={business.phoneHref}>{business.phone}</a>.
@@ -74,10 +103,10 @@ export function RequestForm() {
       <Field name="email" label="Email" error={errors.email}>
         {(props) => <input {...props} type="email" autoComplete="email" required />}
       </Field>
-      <Field name="address" label="Address" optional error={errors.address}>
-        {(props) => <input {...props} type="text" autoComplete="street-address" />}
+      <Field name="address" label="Address" optional={!startsAt} error={errors.address}>
+        {(props) => <input {...props} type="text" autoComplete="street-address" required={Boolean(startsAt)} />}
       </Field>
-      <Field name="bbqSize" label="BBQ size" optional error={errors.bbqSize}>
+      <Field name="bbqSize" label="BBQ size" optional={!startsAt} error={errors.bbqSize}>
         {(props) => (
           <select {...props} value={bbqSize} onChange={(e) => setBbqSize(e.target.value)}>
             <option value="">Not sure</option>
@@ -87,7 +116,7 @@ export function RequestForm() {
           </select>
         )}
       </Field>
-      <Field name="condition" label="Condition" optional error={errors.condition}>
+      <Field name="condition" label="Condition" optional={!startsAt} error={errors.condition}>
         {(props) => (
           <select {...props} value={condition} onChange={(e) => setCondition(e.target.value)}>
             <option value="">Not sure</option>
@@ -101,12 +130,14 @@ export function RequestForm() {
           bbqSize={bbqSize}
           condition={condition}
           value={startsAt}
-          onChange={setStartsAt}
+          onChange={chooseTime}
+          error={errors.startsAt}
+          refresh={conflicts}
         />
       </div>
       <div className={styles.wide}>
-        <Field name="message" label="Message" error={errors.message}>
-          {(props) => <textarea {...props} rows={5} required />}
+        <Field name="message" label="Message" optional={Boolean(startsAt)} error={errors.message}>
+          {(props) => <textarea {...props} rows={5} required={!startsAt} />}
         </Field>
       </div>
 

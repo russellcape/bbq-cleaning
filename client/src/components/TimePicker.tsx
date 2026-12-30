@@ -9,11 +9,13 @@ type Props = {
   condition: string;
   value: string | null;
   onChange: (start: string | null) => void;
+  error: string | undefined;
+  refresh: number; // changing it loads the open times again
 };
 
 type Result = { key: string; schedule: Schedule | null };
 
-export function TimePicker({ bbqSize, condition, value, onChange }: Props) {
+export function TimePicker({ bbqSize, condition, value, onChange, error, refresh }: Props) {
   const [result, setResult] = useState<Result>();
   const [attempt, setAttempt] = useState(0);
   const [date, setDate] = useState<string | null>(null);
@@ -25,7 +27,7 @@ export function TimePicker({ bbqSize, condition, value, onChange }: Props) {
   });
 
   const ready = bbqSize !== '' && condition !== '';
-  const key = `${bbqSize}/${condition}/${attempt}`;
+  const key = `${bbqSize}/${condition}/${attempt}/${refresh}`;
 
   useEffect(() => {
     // The size and condition set the length, so a time needs both.
@@ -126,7 +128,12 @@ export function TimePicker({ bbqSize, condition, value, onChange }: Props) {
       <p id="time-title" className={styles.title}>
         Appointment time <span className={styles.optional}>(optional)</span>
       </p>
-      {notice && (
+      {error && (
+        <p role="alert" tabIndex={-1} data-form-error className={styles.notice}>
+          {error}
+        </p>
+      )}
+      {notice && !error && (
         <p role="alert" className={styles.notice}>
           {notice}
         </p>

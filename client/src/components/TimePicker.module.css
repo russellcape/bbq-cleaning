@@ -11,7 +11,14 @@
 }
 
 .picker .notice {
+  margin: 0.25rem 0;
+  font-weight: 700;
   color: var(--error);
+}
+
+/* Focused only by the page itself, so it needs no outline. */
+.notice:focus {
+  outline: none;
 }
 
 .columns {

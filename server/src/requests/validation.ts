@@ -12,7 +12,20 @@ const required = (label: string, max: number) =>
 const blankToNull = (value: unknown) =>
   value === undefined || (typeof value === 'string' && value.trim() === '') ? null : value;
 
-export const requestInput = z.object({
+const optionalText = (label: string, max: number) =>
+  z.preprocess(
+    blankToNull,
+    z
+      .string({ error: `Enter a valid ${label}.` })
+      .trim()
+      .max(max, `Keep your ${label} under ${max} characters.`)
+      .nullable(),
+  );
+
+const size = z.enum(bbqSize.enumValues, { error: 'Choose your BBQ size.' });
+const condition = z.enum(bbqCondition.enumValues, { error: 'Choose the condition of your BBQ.' });
+
+const contact = z.object({
   name: required('name', 100),
   email: required('email address', 254).pipe(
     z.email('Enter a valid email address, like name@example.com.'),
@@ -23,24 +36,33 @@ export const requestInput = z.object({
     ctx.addIssue({ code: 'custom', message: 'Enter a 10-digit phone number, like 514-555-1234.' });
     return z.NEVER;
   }),
-  message: required('message', 2000),
-  address: z.preprocess(
-    blankToNull,
-    z
-      .string({ error: 'Enter a valid address.' })
-      .trim()
-      .max(200, 'Keep your address under 200 characters.')
-      .nullable(),
-  ),
-  bbqSize: z.preprocess(
-    blankToNull,
-    z.enum(bbqSize.enumValues, { error: 'Choose a BBQ size from the list.' }).nullable(),
-  ),
-  condition: z.preprocess(
-    blankToNull,
-    z.enum(bbqCondition.enumValues, { error: 'Choose a condition from the list.' }).nullable(),
-  ),
 });
+
+const writtenRequest = contact.extend({
+  message: required('message', 2000),
+  address: optionalText('address', 200),
+  bbqSize: z.preprocess(blankToNull, size.nullable()),
+  condition: z.preprocess(blankToNull, condition.nullable()),
+  startsAt: z.preprocess(blankToNull, z.null()),
+});
+
+// Booking a time needs to know where to go and how long the cleaning takes.
+const bookingRequest = contact.extend({
+  message: optionalText('message', 2000),
+  address: required('address', 200),
+  bbqSize: size,
+  condition,
+  startsAt: z.iso
+    .datetime({ offset: true, error: 'Pick a time from the calendar.' })
+    .transform((value) => new Date(value)),
+});
+
+export function parseRequest(body: unknown) {
+  const fields = (body ?? {}) as { startsAt?: unknown };
+  return blankToNull(fields.startsAt) === null
+    ? writtenRequest.safeParse(fields)
+    : bookingRequest.safeParse(fields);
+}
 
 // One message per field, so the form can show it beside the right input.
 export function fieldErrors(error: z.ZodError) {

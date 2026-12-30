@@ -1,9 +1,9 @@
-import { and, gt, inArray } from 'drizzle-orm';
 import { Router } from 'express';
 import { z } from 'zod';
 import type { Database } from '../db/client.ts';
-import { bbqCondition, bbqSize, bookings } from '../db/schema.ts';
+import { bbqCondition, bbqSize } from '../db/schema.ts';
 import { fieldErrors } from '../requests/validation.ts';
+import { upcomingBookings } from './bookings.ts';
 import { openTimes } from './openTimes.ts';
 import { cleaningMinutes, TIME_ZONE } from './rules.ts';
 
@@ -24,10 +24,7 @@ export function scheduleRoutes(db: Database) {
     }
     const now = new Date();
     const minutes = cleaningMinutes(input.data.bbqSize, input.data.condition);
-    const busy = await db
-      .select({ startsAt: bookings.startsAt, endsAt: bookings.endsAt })
-      .from(bookings)
-      .where(and(inArray(bookings.status, ['pending', 'confirmed']), gt(bookings.endsAt, now)));
+    const busy = await upcomingBookings(db, now);
 
     res.set('Cache-Control', 'no-store');
     res.json({ timeZone: TIME_ZONE, minutes, days: openTimes(now, minutes, busy) });
