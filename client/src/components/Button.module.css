@@ -1,0 +1,23 @@
+.primary {
+  padding: 0.75rem 1.5rem;
+  font: inherit;
+  font-weight: 700;
+  color: var(--white);
+  background: var(--blue);
+  border: 0;
+  border-radius: 0.25rem;
+  cursor: pointer;
+}
+
+.primary:hover {
+  background: var(--blue-dark);
+}
+
+.primary:focus-visible {
+  outline-color: var(--blue-dark);
+}
+
+.primary[aria-disabled='true'] {
+  cursor: progress;
+  opacity: 0.8;
+}

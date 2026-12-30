@@ -12,7 +12,9 @@ const { db } = connect(process.env.DATABASE_URL);
 const uploadDir = process.env.UPLOAD_DIR || fileURLToPath(new URL('../uploads', import.meta.url));
 mkdirSync(uploadDir, { recursive: true });
 
-createApp(db, uploadDir).listen(PORT, HOST, (err) => {
+const adminPasswordHash = process.env.ADMIN_PASSWORD_HASH;
+
+createApp({ db, uploadDir, adminPasswordHash }).listen(PORT, HOST, (err) => {
   if (err) {
     console.error(`Could not start the server: ${err.message}`);
     process.exit(1);

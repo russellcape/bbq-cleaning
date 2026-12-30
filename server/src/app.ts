@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import express, { type ErrorRequestHandler } from 'express';
+import { adminRoutes } from './admin/routes.ts';
 import type { Database } from './db/client.ts';
 import { requestRoutes } from './requests/routes.ts';
 import { scheduleRoutes } from './schedule/routes.ts';
@@ -18,7 +19,13 @@ const handleError: ErrorRequestHandler = (err, _req, res, next) => {
   res.status(status).json({ errors: { form: message } });
 };
 
-export function createApp(db: Database, uploadDir: string) {
+type Options = {
+  db: Database;
+  uploadDir: string;
+  adminPasswordHash?: string | undefined;
+};
+
+export function createApp({ db, uploadDir, adminPasswordHash }: Options) {
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '20kb' }));
@@ -35,6 +42,7 @@ export function createApp(db: Database, uploadDir: string) {
 
   app.use('/api/requests', requestRoutes(db, uploadDir));
   app.use('/api/schedule', scheduleRoutes(db));
+  app.use('/api/admin', adminRoutes(db, adminPasswordHash));
   app.use(handleError);
 
   return app;

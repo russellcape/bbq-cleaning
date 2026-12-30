@@ -18,7 +18,8 @@
     "test": "npm test -w server",
     "db:up": "docker compose up -d --wait",
     "db:down": "docker compose down",
-    "db:migrate": "npm run db:migrate -w server"
+    "db:migrate": "npm run db:migrate -w server",
+    "admin:password": "npm run admin:password -w server"
   },
   "devDependencies": {
     "concurrently": "^10.1.0",

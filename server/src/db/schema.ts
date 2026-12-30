@@ -38,6 +38,13 @@ export const photos = pgTable(
   (t) => [index('photos_request_id_idx').on(t.requestId)],
 );
 
+// Signed-in admin browsers. The id is a keyed hash of the cookie, never the cookie.
+export const sessions = pgTable('sessions', {
+  id: text().primaryKey(),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  createdAt: createdAt(),
+});
+
 // Overlaps are blocked by the bookings_no_overlap constraint, which Drizzle
 // cannot describe here. It is defined in the bookings_no_overlap migration.
 export const bookings = pgTable(

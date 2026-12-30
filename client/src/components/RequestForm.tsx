@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { sendRequest, type Booking, type FieldErrors } from '../api.ts';
 import { business } from '../business.ts';
 import { formatDay, formatTimeRange } from '../dates.ts';
+import buttons from './Button.module.css';
 import { Field } from './Field.tsx';
 import { PhotoPicker } from './PhotoPicker.tsx';
 import { TimePicker } from './TimePicker.tsx';
@@ -151,7 +152,7 @@ export function RequestForm() {
       </div>
 
       <div className={styles.wide}>
-        <button type="submit" className={styles.submit} aria-disabled={sending}>
+        <button type="submit" className={buttons.primary} aria-disabled={sending}>
           {sending ? 'Sending…' : 'Send request'}
         </button>
       </div>

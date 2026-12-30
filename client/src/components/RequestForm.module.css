@@ -18,30 +18,6 @@
   border-radius: 0.25rem;
 }
 
-.submit {
-  padding: 0.75rem 1.5rem;
-  font: inherit;
-  font-weight: 700;
-  color: var(--white);
-  background: var(--blue);
-  border: 0;
-  border-radius: 0.25rem;
-  cursor: pointer;
-}
-
-.submit:hover {
-  background: var(--blue-dark);
-}
-
-.submit:focus-visible {
-  outline-color: var(--blue-dark);
-}
-
-.submit[aria-disabled='true'] {
-  cursor: progress;
-  opacity: 0.8;
-}
-
 .thanks {
   max-width: 48rem;
 }

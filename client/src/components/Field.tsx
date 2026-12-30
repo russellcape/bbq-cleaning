@@ -19,7 +19,7 @@ type Props = {
 
 // Label, control and error message, linked together for screen readers.
 export function Field({ name, label, optional = false, error, children }: Props) {
-  const id = `request-${name}`;
+  const id = `field-${name}`;
   const errorId = `${id}-error`;
 
   return (
