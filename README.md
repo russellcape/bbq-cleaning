@@ -19,9 +19,9 @@ A booking website for a barbecue cleaning service. Customers describe their barb
 - Change how long a cleaning takes after seeing the photos
 - Block days off
 
-| Choosing a time | Reviewing requests |
+| Choosing a time, in French | Reviewing requests |
 | --- | --- |
-| ![Calendar with open times](docs/calendar.png) | ![Admin page with a request and its photos](docs/admin.png) |
+| ![Calendar with open times, in French](docs/calendar.png) | ![Admin page with a request and its photos](docs/admin.png) |
 
 ## Tech stack
 
