@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
-import { check, date, index, integer, pgEnum, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
+import { check, date, index, integer, pgEnum, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { VISIT_STEPS } from '../../../shared/visits.ts';
 
 export const language = pgEnum('language', ['en', 'fr']);
 export const service = pgEnum('service', ['bbq', 'charcoal', 'gasket', 'outdoor_kitchen']);
@@ -11,6 +12,10 @@ export const bookingStatus = pgEnum('booking_status', [
   'declined',
   'cancelled',
 ]);
+
+// Later steps count as greater, so the furthest one can be kept with greatest().
+export const visitStep = pgEnum('visit_step', VISIT_STEPS);
+export const device = pgEnum('device', ['mobile', 'computer']);
 
 const createdAt = () => timestamp('created_at', { withTimezone: true }).notNull().defaultNow();
 
@@ -51,6 +56,24 @@ export const sessions = pgTable('sessions', {
   expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
   createdAt: createdAt(),
 });
+
+// Anonymous visits to the website: nothing here says who the visitor was.
+export const visits = pgTable(
+  'visits',
+  {
+    id: uuid().primaryKey(), // made up by the browser, and forgotten when the tab closes
+    language: language().notNull(),
+    device: device().notNull(),
+    source: text(), // the website that linked here, if any
+    step: visitStep().notNull().default('visited'),
+    lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).notNull().defaultNow(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index('visits_created_at_idx').on(t.createdAt),
+    index('visits_last_seen_at_idx').on(t.lastSeenAt),
+  ],
+);
 
 // Whole days when customers cannot book, first and last day included.
 export const daysOff = pgTable(

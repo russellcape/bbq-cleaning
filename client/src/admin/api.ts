@@ -1,5 +1,6 @@
 import type { Language } from '../../../shared/language.ts';
 import type { Service } from '../../../shared/services.ts';
+import type { VisitStep } from '../../../shared/visits.ts';
 import type { FieldErrors } from '../api.ts';
 
 const FAILED: FieldErrors = { form: 'We could not reach the server. Please try again.' };
@@ -122,3 +123,16 @@ export type DaysOffList = { today: string; timeZone: string; daysOff: DayOff[] }
 export const getDaysOff = () => call<DaysOffList>('/days-off');
 export const addDaysOff = (input: object) => sendJson('POST', '/days-off', input);
 export const removeDaysOff = (id: number) => call(`/days-off/${id}`, { method: 'DELETE' });
+
+export type VisitStats = {
+  now: number; // on the website at this moment
+  days: { date: string; visits: number }[]; // oldest first, ending today
+  // The rest covers those same days.
+  steps: Record<VisitStep, number>;
+  typicalSeconds: number | null;
+  devices: Record<'mobile' | 'computer', number>;
+  languages: Record<Language, number>;
+  sources: { name: string | null; visits: number }[]; // null when no website linked here
+};
+
+export const getVisitStats = () => call<VisitStats>('/visits');

@@ -16,6 +16,7 @@ export const formatFullDay = format({
   day: 'numeric',
   year: 'numeric',
 });
+export const formatShortDay = format({ month: 'short', day: 'numeric' });
 const formatMonthOf = format({ month: 'long', year: 'numeric' });
 export const formatMonth = (month: string, language: Language) =>
   formatMonthOf(`${month}-01`, language);

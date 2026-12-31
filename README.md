@@ -18,6 +18,7 @@ A booking website for a barbecue cleaning service. Customers describe their barb
 - Confirm, decline or cancel a booking, with an optional note to the customer
 - Adjust the estimated length of a job after seeing the photos
 - Block days off
+- See how many people visit the website, who is on it now, and how many go on to send a request
 
 | Choosing an arrival window, in French | Reviewing requests |
 | --- | --- |
@@ -45,6 +46,8 @@ A booking website for a barbecue cleaning service. Customers describe their barb
 **Emails are not lost.** Each email is saved in the same database transaction as the change it describes, then sent in the background. Failed emails are tried again for about a day. See [`outbox.ts`](server/src/email/outbox.ts).
 
 **Private photos.** Uploads are checked and re-encoded, which removes hidden details such as GPS location. Only the signed-in owner can open them.
+
+**Anonymous visitor counts.** The website counts visits without cookies, IP addresses or outside services. Each browser tab makes up a random number that is gone once the tab closes, so the same person coming back later counts as a new visit. Known search engines and other bots are left out.
 
 **Protection.** Passwords are hashed with scrypt, and sessions use HttpOnly cookies. Requests and sign-in attempts are limited, a hidden field catches spam programs, and a strict Content Security Policy covers every page.
 
@@ -90,7 +93,7 @@ You need [Node.js](https://nodejs.org) 26 or newer and [Docker](https://docs.doc
 | `npm test` | Runs the server tests against separate test databases |
 | `npm run typecheck` | Checks the types |
 | `npm run build` | Builds the website into `client/dist` |
-| `npm run sample:add` | Adds sample customers, only if there are no requests yet |
-| `npm run sample:clear` | Removes the sample customers with their bookings, photos and emails, and nothing else |
+| `npm run sample:add` | Adds sample customers and visits, only if there are no requests yet |
+| `npm run sample:clear` | Removes the sample visits, and the sample customers with their bookings, photos and emails, and nothing else |
 | `npm run mail:test` | Sends a test email |
 | `npm run db:down` | Stops the database and the test inbox, and keeps the data |

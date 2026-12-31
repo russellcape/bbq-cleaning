@@ -6,6 +6,7 @@ import { daysOffRoutes } from './daysOff.ts';
 import { MAX_PASSWORD_LENGTH, verifyPassword } from './password.ts';
 import { adminRequestRoutes } from './requests.ts';
 import { adminSessions } from './sessions.ts';
+import { visitStatsRoutes } from './visits.ts';
 
 // Wrong guesses only: signing in correctly does not use up an attempt.
 const limitGuesses = () =>
@@ -73,6 +74,7 @@ export function adminRoutes(
   });
   router.use(adminRequestRoutes(db, uploadDir, mail));
   router.use('/days-off', daysOffRoutes(db));
+  router.use('/visits', visitStatsRoutes(db));
 
   return router;
 }

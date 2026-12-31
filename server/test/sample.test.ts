@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -6,7 +7,7 @@ import { after, before, beforeEach, test } from 'node:test';
 import { sql } from 'drizzle-orm';
 import type pg from 'pg';
 import type { Database } from '../src/db/client.ts';
-import { bookings, emails, photos, requests } from '../src/db/schema.ts';
+import { bookings, emails, photos, requests, visits } from '../src/db/schema.ts';
 import { closingTime, dayProblem, latestFinish, montrealDate, visitsOn } from '../src/schedule/openTimes.ts';
 import { addSampleData, clearSampleData, NotEmptyError } from '../src/sample/sample.ts';
 import { openTestDatabase } from './database.ts';
@@ -22,7 +23,7 @@ before(async () => {
 after(() => pool?.end());
 
 beforeEach(async () => {
-  await db.execute(sql`truncate requests, emails restart identity cascade`);
+  await db.execute(sql`truncate requests, emails, visits restart identity cascade`);
   if (dir) await rm(dir, { recursive: true });
   dir = await mkdtemp(join(tmpdir(), 'bbq-sample-'));
 });
@@ -73,7 +74,11 @@ test('clearing removes every sample entry and keeps everything else', async () =
     { ...email, to: 'owner@example.com', replyTo: real.email },
   ]);
 
+  assert.ok((await db.$count(visits)) > 0);
+  await db.insert(visits).values({ id: randomUUID(), language: 'en', device: 'mobile' });
+
   assert.equal(await clearSampleData(db, dir), added);
+  assert.equal(await db.$count(visits), 1);
   assert.deepEqual(await db.select().from(requests), [mine]);
   assert.equal(await db.$count(bookings), 1);
   assert.equal(await db.$count(photos), 0);

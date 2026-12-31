@@ -2,13 +2,14 @@ import { randomUUID } from 'node:crypto';
 import { copyFile, mkdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { eq, like, or } from 'drizzle-orm';
+import { eq, like, or, sql } from 'drizzle-orm';
 import type { Database } from '../db/client.ts';
-import { bookings, emails, photos, requests } from '../db/schema.ts';
+import { bookings, emails, photos, requests, visits } from '../db/schema.ts';
 import { takeTurn } from '../schedule/bookings.ts';
 import { montrealDate } from '../schedule/openTimes.ts';
 import { jobMinutes, rules, TIME_ZONE } from '../schedule/rules.ts';
 import { SAMPLE_DOMAIN, sampleCustomers } from './customers.ts';
+import { SAMPLE_VISIT_PREFIX, sampleVisits } from './visits.ts';
 
 const PHOTOS = fileURLToPath(new URL('./photos', import.meta.url));
 const DAY = 24 * 60 * 60 * 1000;
@@ -28,6 +29,8 @@ export async function addSampleData(db: Database, uploadDir: string, now = new D
     await db.transaction(async (tx) => {
       await takeTurn(tx);
       if ((await tx.$count(requests)) > 0) throw new NotEmptyError();
+
+      await tx.insert(visits).values(sampleVisits(now));
 
       for (const [i, customer] of sampleCustomers.entries()) {
         const { sentDaysAgo, handled, photos: files = [], booking, ...details } = customer;
@@ -75,7 +78,8 @@ export async function addSampleData(db: Database, uploadDir: string, now = new D
   return sampleCustomers.length;
 }
 
-// Removes sample customers with their bookings, photos and emails, and nothing else.
+// Removes sample customers with their bookings, photos and emails, and
+// sample visits, and nothing else.
 export async function clearSampleData(db: Database, uploadDir: string) {
   const { removed, files } = await db.transaction(async (tx) => {
     await takeTurn(tx);
@@ -89,6 +93,7 @@ export async function clearSampleData(db: Database, uploadDir: string) {
       .where(like(requests.email, isSample))
       .returning({ id: requests.id });
     await tx.delete(emails).where(or(like(emails.to, isSample), like(emails.replyTo, isSample)));
+    await tx.delete(visits).where(like(sql`${visits.id}::text`, `${SAMPLE_VISIT_PREFIX}%`));
     return { removed: removed.length, files };
   });
   await deleteFiles(

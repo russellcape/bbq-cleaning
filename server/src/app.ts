@@ -9,6 +9,7 @@ import { logError } from './logError.ts';
 import { requestRoutes } from './requests/routes.ts';
 import { languageOf, requestText } from './requests/text.ts';
 import { scheduleRoutes } from './schedule/routes.ts';
+import { visitRoutes } from './visits/routes.ts';
 import { website } from './website.ts';
 
 // Never send internal error details to the browser.
@@ -83,6 +84,11 @@ export function createApp({
     '/api/schedule',
     rateLimit({ windowMs: 60_000, limit: 60, standardHeaders: true, legacyHeaders: false }),
     scheduleRoutes(db),
+  );
+  app.use(
+    '/api/visits',
+    rateLimit({ windowMs: 60_000, limit: 60, standardHeaders: true, legacyHeaders: false }),
+    visitRoutes(db),
   );
   app.use('/api/admin', adminRoutes(db, uploadDir, adminPasswordHash, mail));
   app.use('/api', (_req, res) => {

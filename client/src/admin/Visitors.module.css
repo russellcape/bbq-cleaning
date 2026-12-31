@@ -1,0 +1,188 @@
+.alert {
+  margin: 0 0 1rem;
+  color: var(--error);
+}
+
+.tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.tile {
+  display: flex;
+  flex: 1 1 8rem;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 0.875rem 1.25rem;
+  background: var(--blue-pale);
+  border-radius: 0.25rem;
+}
+
+.tile dd {
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+  color: var(--blue-dark);
+}
+
+.title {
+  margin: 2rem 0 0.75rem;
+  font-size: 1.5rem;
+  line-height: 1.2;
+  color: var(--blue-dark);
+}
+
+.chart {
+  --axis-width: 3rem;
+  font-size: 0.875rem;
+}
+
+.axis {
+  float: left;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: var(--axis-width);
+  height: 12rem;
+  padding-right: 0.5rem;
+  line-height: 0;
+  text-align: right;
+}
+
+/* Lines at the top, halfway up and at zero. */
+.plot {
+  display: flex;
+  height: 12rem;
+  margin-left: var(--axis-width);
+  background: linear-gradient(#d3dce4, #d3dce4) 0 0 / 100% 1px no-repeat,
+    linear-gradient(#d3dce4, #d3dce4) 0 50% / 100% 1px no-repeat,
+    linear-gradient(#d3dce4, #d3dce4) 0 100% / 100% 1px no-repeat;
+}
+
+.day {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  align-items: flex-end;
+  justify-content: center;
+  min-width: 0;
+  padding: 0 1px;
+}
+
+.day:hover {
+  background: rgb(11 74 130 / 10%);
+}
+
+.column {
+  width: 100%;
+  max-width: 1.25rem;
+  background: var(--blue);
+  border-radius: 4px 4px 0 0;
+}
+
+.tip {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  z-index: 1;
+  display: none;
+  margin: 0 0 0.25rem;
+  padding: 0.5rem 0.75rem;
+  white-space: nowrap;
+  color: var(--white);
+  pointer-events: none;
+  background: var(--blue-dark);
+  border-radius: 0.25rem;
+}
+
+/* Opens towards the middle, so it stays on the screen. */
+.day:nth-child(n + 13) .tip {
+  right: 0;
+  left: auto;
+}
+
+.day:hover .tip {
+  display: block;
+}
+
+.dates {
+  display: flex;
+  justify-content: space-between;
+  margin: 0.375rem 0 0 var(--axis-width);
+}
+
+.details {
+  margin-top: 0.75rem;
+}
+
+.details summary {
+  width: fit-content;
+  padding: 0.5rem 0;
+  color: var(--blue);
+  cursor: pointer;
+}
+
+.table {
+  border-collapse: collapse;
+}
+
+.table th,
+.table td {
+  padding: 0.25rem 2rem 0.25rem 0;
+  text-align: left;
+  border-bottom: 1px solid #d3dce4;
+}
+
+.table tbody th {
+  font-weight: 400;
+}
+
+.table td {
+  font-variant-numeric: tabular-nums;
+}
+
+.groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 3rem;
+}
+
+.bars {
+  flex: 1 1 min(22rem, 100%);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+  overflow-wrap: anywhere;
+}
+
+.track {
+  height: 0.5rem;
+  background: var(--blue-pale);
+  border-radius: 0 4px 4px 0;
+}
+
+.bar {
+  height: 100%;
+  background: var(--blue);
+  border-radius: 0 4px 4px 0;
+}
+
+.note {
+  margin: 2rem 0 0;
+}

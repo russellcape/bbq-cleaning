@@ -5,9 +5,11 @@ import { Hero } from './components/Hero.tsx';
 import { Section } from './components/Section.tsx';
 import { useLanguage } from './i18n/language.tsx';
 import { sections } from './sections.ts';
+import { useVisitReports } from './visit.ts';
 
 export function App() {
-  const { text } = useLanguage();
+  const { language, text } = useLanguage();
+  useVisitReports(language);
 
   // Links such as /#request arrive before the sections exist, so go there now.
   useEffect(() => {

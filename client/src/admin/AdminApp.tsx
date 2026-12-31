@@ -6,12 +6,14 @@ import { getSession, signOut } from './api.ts';
 import { DaysOff } from './DaysOff.tsx';
 import { Requests } from './Requests.tsx';
 import { SignIn } from './SignIn.tsx';
+import { Visitors } from './Visitors.tsx';
 
 type Status = 'loading' | 'signedOut' | 'signedIn';
 
 const VIEWS = [
-  { hash: '', label: 'Bookings' },
-  { hash: '#days-off', label: 'Days off' },
+  { hash: '', label: 'Bookings', title: 'Requests and bookings', Content: Requests },
+  { hash: '#days-off', label: 'Days off', title: 'Days off', Content: DaysOff },
+  { hash: '#visitors', label: 'Visitors', title: 'Website visitors', Content: Visitors },
 ];
 
 export default function AdminApp() {
@@ -33,7 +35,7 @@ export default function AdminApp() {
     return () => removeEventListener('hashchange', update);
   }, []);
 
-  const showDaysOff = hash === '#days-off';
+  const view = VIEWS.find((item) => item.hash === hash) ?? VIEWS[0]!;
   const handleSignedOut = useCallback(() => setStatus('signedOut'), []);
 
   async function handleSignOut() {
@@ -52,14 +54,14 @@ export default function AdminApp() {
           </a>
           {status === 'signedIn' && (
             <nav aria-label="Admin" className={styles.nav}>
-              {VIEWS.map(({ hash: target, label }) => (
+              {VIEWS.map((item) => (
                 <a
-                  key={label}
+                  key={item.label}
                   className={styles.link}
-                  href={`/admin${target || '#'}`}
-                  aria-current={showDaysOff === (target === '#days-off') ? 'page' : undefined}
+                  href={`/admin${item.hash || '#'}`}
+                  aria-current={item === view ? 'page' : undefined}
                 >
-                  {label}
+                  {item.label}
                 </a>
               ))}
               <button type="button" className={styles.signOut} onClick={handleSignOut}>
@@ -79,12 +81,8 @@ export default function AdminApp() {
         {status === 'signedOut' && <SignIn onSignedIn={() => setStatus('signedIn')} />}
         {status === 'signedIn' && (
           <>
-            <h1 className={styles.title}>{showDaysOff ? 'Days off' : 'Requests and bookings'}</h1>
-            {showDaysOff ? (
-              <DaysOff onSignedOut={handleSignedOut} />
-            ) : (
-              <Requests onSignedOut={handleSignedOut} />
-            )}
+            <h1 className={styles.title}>{view.title}</h1>
+            <view.Content onSignedOut={handleSignedOut} />
           </>
         )}
       </main>

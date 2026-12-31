@@ -5,6 +5,7 @@ import { formatArrival } from '../../../shared/language.ts';
 import { SERVICES, type Service } from '../../../shared/services.ts';
 import { capitalize, formatDay } from '../dates.ts';
 import { useLanguage } from '../i18n/language.tsx';
+import { reportStep } from '../visit.ts';
 import buttons from './Button.module.css';
 import { Field } from './Field.tsx';
 import { PhotoPicker } from './PhotoPicker.tsx';
@@ -65,6 +66,7 @@ export function RequestForm() {
     } else {
       setBooking(result.booking);
       setSent(true);
+      reportStep('sent', language);
     }
   }
 
