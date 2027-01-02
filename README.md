@@ -25,6 +25,10 @@ A booking website for a barbecue cleaning service. Customers describe their barb
 | --- | --- |
 | ![Calendar with arrival windows, in French](docs/calendar.png) | ![Admin page with a request and its photos](docs/admin.png) |
 
+**A contact, with their address on a map and what they told us about their barbecue**
+
+![Contact page with a map, the request and its photos](docs/contact.png)
+
 ## Tech stack
 
 | Part | Tools |
@@ -52,7 +56,7 @@ A booking website for a barbecue cleaning service. Customers describe their barb
 
 **Anonymous visitor counts.** The website counts visits without cookies, IP addresses or outside services. Each browser tab makes up a random number that is gone once the tab closes, so the same person coming back later counts as a new visit. Known search engines and other bots are left out.
 
-**Protection.** Passwords are hashed with scrypt, and sessions use HttpOnly cookies. Requests and sign-in attempts are limited, a hidden field catches spam programs, and a strict Content Security Policy covers every page.
+**Protection.** Passwords are hashed with scrypt, and sessions use HttpOnly cookies. Requests and sign-in attempts are limited, a hidden field catches spam programs, and a strict Content Security Policy covers every page. The only outside content it allows is the Google map.
 
 ## Run it locally
 
