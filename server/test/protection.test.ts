@@ -100,6 +100,10 @@ test('pages and data carry protective headers', async () => {
     const { headers, status } = await fetch(api.baseUrl + path);
     assert.equal(status, 200, path);
     assert.match(headers.get('content-security-policy')!, /default-src 'self';.*frame-ancestors 'none'/);
+    assert.match(
+      headers.get('content-security-policy')!,
+      /frame-src https:\/\/www\.google\.com https:\/\/maps\.google\.com;/,
+    );
     assert.equal(headers.get('x-frame-options'), 'DENY');
     assert.equal(headers.get('x-content-type-options'), 'nosniff');
     assert.equal(headers.get('x-powered-by'), null);

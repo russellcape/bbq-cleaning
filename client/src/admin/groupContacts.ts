@@ -2,14 +2,13 @@ import type { CustomerRequest } from './api.ts';
 import { isOver } from './groupRequests.ts';
 
 export type Contact = {
-  key: string;
+  id: number; // of their first request, so it stays the same
   name: string;
   email: string;
   phone: string;
   address: string | null;
   language: CustomerRequest['language'];
-  requestCount: number;
-  lastRequestAt: string;
+  requests: CustomerRequest[]; // newest first
   // Confirmed appointments only.
   nextVisit: string | null;
   lastVisit: string | null;
@@ -18,23 +17,22 @@ export type Contact = {
 // One contact per email address, with the details from their latest request.
 export function groupContacts(requests: CustomerRequest[], now = new Date()): Contact[] {
   const byEmail = Map.groupBy(requests, (request) => request.email.toLowerCase());
-  return [...byEmail]
-    .map(([key, sent]) => {
+  return [...byEmail.values()]
+    .map((sent) => {
       const newestFirst = sent.toSorted((a, b) => b.createdAt.localeCompare(a.createdAt));
       const latest = newestFirst[0]!;
       const visits = sent
         .flatMap(({ booking }) => (booking?.status === 'confirmed' ? [booking] : []))
         .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
       return {
-        key,
+        id: Math.min(...sent.map((request) => request.id)),
         name: latest.name,
         email: latest.email,
         phone: latest.phone,
         // Written requests can leave it out, so look further back.
         address: newestFirst.find((request) => request.address)?.address ?? null,
         language: latest.language,
-        requestCount: sent.length,
-        lastRequestAt: latest.createdAt,
+        requests: newestFirst,
         nextVisit: visits.find((visit) => !isOver(visit, now))?.startsAt ?? null,
         lastVisit: visits.findLast((visit) => isOver(visit, now))?.startsAt ?? null,
       };

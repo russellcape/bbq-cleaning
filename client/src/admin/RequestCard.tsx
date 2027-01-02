@@ -1,17 +1,16 @@
-import type { ReactNode } from 'react';
-import { formatArrival } from '../../../shared/language.ts';
-import { SERVICES } from '../../../shared/services.ts';
 import buttons from '../components/Button.module.css';
-import { formatMoment } from '../dates.ts';
-import { photoUrl, setHandled, type ChangeResult, type CustomerRequest } from './api.ts';
+import { setHandled, type ChangeResult, type CustomerRequest } from './api.ts';
 import { BookingActions } from './BookingActions.tsx';
 import { EmailLink, PhoneLink } from './ContactLinks.tsx';
 import { statusOf } from './groupRequests.ts';
 import styles from './RequestCard.module.css';
-
-const SIZES = { small: 'Small', medium: 'Medium', large: 'Large' };
-const LANGUAGE_NAMES = { en: 'English', fr: 'French' };
-const CONDITIONS = { normal: 'Normal use', very_dirty: 'Very dirty' };
+import {
+  appointmentTime,
+  DetailList,
+  jobDetails,
+  LANGUAGE_NAMES,
+  Photos,
+} from './RequestDetails.tsx';
 
 type Props = {
   request: CustomerRequest;
@@ -21,60 +20,25 @@ type Props = {
 };
 
 export function RequestCard({ request, timeZone, startOpen, onChange }: Props) {
-  const { booking, photoIds } = request;
-
-  const details: [string, ReactNode][] = [
-    ['Phone', <PhoneLink phone={request.phone} />],
-    ['Email', <EmailLink email={request.email} />],
-    ['Language', LANGUAGE_NAMES[request.language]],
-    ['Address', request.address],
-    ['Service', SERVICES.en[request.service]],
-    ...(request.service === 'bbq'
-      ? ([
-          ['BBQ size', request.bbqSize && SIZES[request.bbqSize]],
-          ['Condition', request.condition && CONDITIONS[request.condition]],
-        ] satisfies [string, ReactNode][])
-      : []),
-    ['Sent', formatMoment(request.createdAt, timeZone)],
-    ['Message', request.message && <span className={styles.message}>{request.message}</span>],
-  ];
+  const { booking } = request;
 
   return (
     <details className={styles.card} open={startOpen}>
       <summary className={styles.summary}>
         <span className={styles.name}>{request.name}</span>
-        <span>
-          {booking
-            ? `${formatMoment(booking.startsAt, timeZone)}, ${formatArrival(new Date(booking.startsAt), new Date(booking.endsAt), timeZone, 'en')}`
-            : 'No appointment time'}
-        </span>
+        <span>{appointmentTime(request, timeZone)}</span>
         <span className={styles.status}>{statusOf(request)}</span>
       </summary>
       <div className={styles.body}>
-        <dl className={styles.details}>
-          {details.map(([label, value]) => (
-            <div key={label} className={styles.row}>
-              <dt className={styles.label}>{label}</dt>
-              <dd className={styles.value}>{value || 'Not given'}</dd>
-            </div>
-          ))}
-        </dl>
-        {photoIds.length > 0 && (
-          <ul className={styles.photos}>
-            {photoIds.map((id, index) => (
-              <li key={id}>
-                <a href={photoUrl(id)} target="_blank" rel="noopener">
-                  <img
-                    className={styles.photo}
-                    src={photoUrl(id)}
-                    alt={`Open photo ${index + 1} from ${request.name}`}
-                    loading="lazy"
-                  />
-                </a>
-              </li>
-            ))}
-          </ul>
-        )}
+        <DetailList
+          details={[
+            ['Phone', <PhoneLink phone={request.phone} />],
+            ['Email', <EmailLink email={request.email} />],
+            ['Language', LANGUAGE_NAMES[request.language]],
+            ...jobDetails(request, timeZone),
+          ]}
+        />
+        <Photos request={request} />
         {booking ? (
           <BookingActions
             key={booking.minutes}

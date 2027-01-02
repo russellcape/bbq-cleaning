@@ -2,11 +2,15 @@ import { useEffect, useState } from 'react';
 import { Field } from '../components/Field.tsx';
 import { formatMoment } from '../dates.ts';
 import { getRequests, SignedOutError, type RequestList } from './api.ts';
+import { ContactDetail } from './ContactDetail.tsx';
 import { EmailLink, PhoneLink } from './ContactLinks.tsx';
 import styles from './Contacts.module.css';
 import { groupContacts, searchContacts } from './groupContacts.ts';
 
-export function Contacts({ onSignedOut }: { onSignedOut: () => void }) {
+type Props = { onSignedOut: () => void; subpage: string };
+
+// The subpage is the number of the contact to show, or empty for the whole list.
+export function Contacts({ onSignedOut, subpage }: Props) {
   const [list, setList] = useState<RequestList>();
   const [failed, setFailed] = useState(false);
   const [search, setSearch] = useState('');
@@ -43,6 +47,22 @@ export function Contacts({ onSignedOut }: { onSignedOut: () => void }) {
   if (!list) return alert || <p role="status">Loading…</p>;
 
   const contacts = groupContacts(list.requests);
+  if (subpage) {
+    const contact = contacts.find(({ id }) => String(id) === subpage);
+    return (
+      <>
+        {alert}
+        {contact ? (
+          <ContactDetail key={contact.id} contact={contact} timeZone={list.timeZone} />
+        ) : (
+          <p>
+            We could not find that contact. <a href="/admin#contacts">See all contacts</a>
+          </p>
+        )}
+      </>
+    );
+  }
+
   const shown = searchContacts(contacts, search);
   const day = (moment: string) => formatMoment(moment, list.timeZone);
 
@@ -76,9 +96,11 @@ export function Contacts({ onSignedOut }: { onSignedOut: () => void }) {
           </p>
           <ul className={styles.list}>
             {shown.map((contact) => (
-              <li key={contact.key} className={styles.item}>
+              <li key={contact.id} className={styles.item}>
                 <div>
-                  <h2 className={styles.name}>{contact.name}</h2>
+                  <h2 className={styles.name}>
+                    <a href={`/admin#contacts/${contact.id}`}>{contact.name}</a>
+                  </h2>
                   <p>{contact.address ?? 'No address given'}</p>
                   {contact.language === 'fr' && <p>Prefers French</p>}
                 </div>
@@ -94,10 +116,10 @@ export function Contacts({ onSignedOut }: { onSignedOut: () => void }) {
                   {contact.nextVisit && <p>Next appointment: {day(contact.nextVisit)}</p>}
                   {contact.lastVisit && <p>Last appointment: {day(contact.lastVisit)}</p>}
                   <p>
-                    {contact.requestCount === 1
+                    {contact.requests.length === 1
                       ? 'Request sent: '
-                      : `${contact.requestCount} requests, latest: `}
-                    {day(contact.lastRequestAt)}
+                      : `${contact.requests.length} requests, latest: `}
+                    {day(contact.requests[0]!.createdAt)}
                   </p>
                 </div>
               </li>

@@ -51,55 +51,6 @@
   padding: 0.5rem 1.25rem 1.25rem;
 }
 
-.details {
-  width: 100%;
-  margin: 0;
-}
-
-.row {
-  display: flex;
-  gap: 1rem;
-  padding: 0.25rem 0;
-}
-
-.label {
-  flex: 0 0 7rem;
-  font-weight: 700;
-}
-
-.value {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
-.value a {
-  color: var(--blue);
-}
-
-.message {
-  white-space: pre-line;
-}
-
-.photos {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.photo {
-  display: block;
-  width: 8rem;
-  height: 8rem;
-  object-fit: cover;
-  background: var(--white);
-  border-radius: 0.25rem;
-}
-
 @media (max-width: 45rem) {
   .summary {
     flex-direction: column;
@@ -110,9 +61,5 @@
   .summary > .status,
   .summary > * {
     flex: none;
-  }
-
-  .label {
-    flex-basis: 5.5rem;
   }
 }

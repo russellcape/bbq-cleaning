@@ -17,7 +17,7 @@ A booking website for a barbecue cleaning service. Customers describe their barb
 - See new requests, upcoming appointments and past ones in one list
 - Confirm, decline or cancel a booking, with an optional note to the customer
 - Adjust the estimated length of a job after seeing the photos
-- Look up any customer's contact details and appointments in a searchable contact list
+- Search a contact list, and open a contact to see their address on a map, their requests and their photos
 - Block days off
 - See how many people visit the website, who is on it now, and how many go on to send a request
 
@@ -47,6 +47,8 @@ A booking website for a barbecue cleaning service. Customers describe their barb
 **Emails are not lost.** Each email is saved in the same database transaction as the change it describes, then sent in the background. Failed emails are tried again for about a day. See [`outbox.ts`](server/src/email/outbox.ts).
 
 **Private photos.** Uploads are checked and re-encoded, which removes hidden details such as GPS location. Only the signed-in owner can open them.
+
+**Customer map.** Opening a contact shows their address on an embedded Google map, which needs no account or key. The address is sent to Google only when the owner opens that contact.
 
 **Anonymous visitor counts.** The website counts visits without cookies, IP addresses or outside services. Each browser tab makes up a random number that is gone once the tab closes, so the same person coming back later counts as a new visit. Known search engines and other bots are left out.
 

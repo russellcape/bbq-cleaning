@@ -39,13 +39,15 @@ type Options = {
   proxies?: number;
 };
 
-// Pages may only load the site's own files, and other sites cannot embed them.
+// Pages may only load the site's own files, apart from the map of a customer's
+// address on the admin page. Other sites cannot embed them.
 const securityHeaders = helmet({
   contentSecurityPolicy: {
     useDefaults: false,
     directives: {
       defaultSrc: ["'self'"],
       imgSrc: ["'self'", 'blob:', 'data:'], // blob: shows photo previews
+      frameSrc: ['https://www.google.com', 'https://maps.google.com'],
       objectSrc: ["'none'"],
       baseUri: ["'none'"],
       formAction: ["'self'"],

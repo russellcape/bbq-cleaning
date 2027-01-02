@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ComponentType } from 'react';
 import type { FieldErrors } from '../api.ts';
 import { business } from '../../../shared/business.ts';
 import styles from './AdminApp.module.css';
@@ -11,7 +11,14 @@ import { Visitors } from './Visitors.tsx';
 
 type Status = 'loading' | 'signedOut' | 'signedIn';
 
-const VIEWS = [
+type View = {
+  hash: string;
+  label: string;
+  title: string;
+  Content: ComponentType<{ onSignedOut: () => void; subpage: string }>;
+};
+
+const VIEWS: View[] = [
   { hash: '', label: 'Bookings', title: 'Requests and bookings', Content: Requests },
   { hash: '#contacts', label: 'Contacts', title: 'Contacts', Content: Contacts },
   { hash: '#days-off', label: 'Days off', title: 'Days off', Content: DaysOff },
@@ -37,7 +44,9 @@ export default function AdminApp() {
     return () => removeEventListener('hashchange', update);
   }, []);
 
-  const view = VIEWS.find((item) => item.hash === hash) ?? VIEWS[0]!;
+  // Such as '#contacts/12'.
+  const [page, subpage = ''] = hash.split('/');
+  const view = VIEWS.find((item) => item.hash === page) ?? VIEWS[0]!;
   const handleSignedOut = useCallback(() => setStatus('signedOut'), []);
 
   async function handleSignOut() {
@@ -84,7 +93,7 @@ export default function AdminApp() {
         {status === 'signedIn' && (
           <>
             <h1 className={styles.title}>{view.title}</h1>
-            <view.Content onSignedOut={handleSignedOut} />
+            <view.Content onSignedOut={handleSignedOut} subpage={subpage} />
           </>
         )}
       </main>
