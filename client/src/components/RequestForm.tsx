@@ -9,6 +9,7 @@ import { reportStep } from '../visit.ts';
 import buttons from './Button.module.css';
 import { Field } from './Field.tsx';
 import { PhotoPicker } from './PhotoPicker.tsx';
+import { Select } from './Select.tsx';
 import { TimePicker } from './TimePicker.tsx';
 import styles from './RequestForm.module.css';
 
@@ -128,7 +129,7 @@ export function RequestForm() {
       <div className={styles.wide}>
         <Field name="service" label={text.form.service} error={errors.service}>
           {(props) => (
-            <select
+            <Select
               {...props}
               value={service}
               onChange={(e) => setService(e.target.value as Service)}
@@ -138,7 +139,7 @@ export function RequestForm() {
                   {label}
                 </option>
               ))}
-            </select>
+            </Select>
           )}
         </Field>
       </div>
@@ -146,21 +147,21 @@ export function RequestForm() {
         <>
           <Field name="bbqSize" label={text.form.bbqSize} optional error={errors.bbqSize}>
             {(props) => (
-              <select {...props} value={bbqSize} onChange={(e) => setBbqSize(e.target.value)}>
+              <Select {...props} value={bbqSize} onChange={(e) => setBbqSize(e.target.value)}>
                 <option value="">{text.form.notSure}</option>
                 <option value="small">{text.sizes.small.option}</option>
                 <option value="medium">{text.sizes.medium.option}</option>
                 <option value="large">{text.sizes.large.option}</option>
-              </select>
+              </Select>
             )}
           </Field>
           <Field name="condition" label={text.form.condition} optional error={errors.condition}>
             {(props) => (
-              <select {...props} value={condition} onChange={(e) => setCondition(e.target.value)}>
+              <Select {...props} value={condition} onChange={(e) => setCondition(e.target.value)}>
                 <option value="">{text.form.notSure}</option>
                 <option value="normal">{text.form.normal}</option>
                 <option value="very_dirty">{text.form.veryDirty}</option>
-              </select>
+              </Select>
             )}
           </Field>
         </>

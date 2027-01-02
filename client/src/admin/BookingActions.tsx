@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { formatHours, LENGTHS } from '../../../shared/services.ts';
 import buttons from '../components/Button.module.css';
+import { Select } from '../components/Select.tsx';
 import {
   setLength,
   setStatus,
@@ -68,7 +69,7 @@ export function BookingActions({ booking, name, minutes, onChange }: Props) {
       {isActive && (
         <div className={styles.length}>
           <label htmlFor={`length-${booking.id}`}>Estimated length</label>
-          <select
+          <Select
             id={`length-${booking.id}`}
             className={styles.select}
             value={length}
@@ -79,7 +80,7 @@ export function BookingActions({ booking, name, minutes, onChange }: Props) {
                 {formatHours(option)}
               </option>
             ))}
-          </select>
+          </Select>
           {length !== minutes && (
             <button
               type="button"
