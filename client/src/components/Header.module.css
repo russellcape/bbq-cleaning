@@ -54,6 +54,10 @@
     width: 100%;
     margin: 0;
   }
+
+  .links {
+    justify-content: center;
+  }
 }
 
 /* Keeps all the links on one line on phones. */

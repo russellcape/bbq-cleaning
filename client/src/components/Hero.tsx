@@ -9,20 +9,18 @@ export function Hero() {
   return (
     <section className={styles.hero}>
       <div className={styles.inner}>
-        <div>
-          <h1 className={styles.title}>{business[language].name}</h1>
-          <p className={styles.tagline}>{business[language].tagline}</p>
-          <div className={styles.actions}>
-            <a className={styles.primary} href="#request">
-              {text.requestCleaning}
-            </a>
-            <a className={styles.call} href={business.phoneHref}>
-              {text.call(business.phone)}
-            </a>
-          </div>
+        <h1 className={styles.title}>{business[language].name}</h1>
+        <p className={styles.tagline}>{business[language].tagline}</p>
+        <div className={styles.actions}>
+          <a className={styles.primary} href="#request">
+            {text.requestCleaning}
+          </a>
+          <a className={styles.call} href={business.phoneHref}>
+            {text.call(business.phone)}
+          </a>
         </div>
         <div className={styles.drawing}>
-          <BbqIllustration burners={4} bodyWidth={136} scale={1.9} />
+          <BbqIllustration burners={4} bodyWidth={136} scale={1.5} />
         </div>
       </div>
     </section>

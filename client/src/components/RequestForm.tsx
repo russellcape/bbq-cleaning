@@ -106,7 +106,7 @@ export function RequestForm() {
 
   return (
     <form ref={form} className={styles.form} onSubmit={handleSubmit} noValidate>
-      <p className={styles.wide}>{text.form.intro}</p>
+      <p className={`${styles.wide} ${styles.centered}`}>{text.form.intro}</p>
       {errors.form && (
         <p ref={alert} tabIndex={-1} role="alert" className={`${styles.wide} ${styles.alert}`}>
           {errors.form}
@@ -199,7 +199,7 @@ export function RequestForm() {
         </label>
       </div>
 
-      <div className={styles.wide}>
+      <div className={`${styles.wide} ${styles.centered}`}>
         <button type="submit" className={buttons.primary} aria-disabled={sending}>
           {sending ? text.form.sending : text.form.send}
         </button>

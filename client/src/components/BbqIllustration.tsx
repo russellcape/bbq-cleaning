@@ -17,7 +17,7 @@ export function BbqIllustration({ burners, bodyWidth, scale = 1 }: Props) {
     <svg
       className={styles.drawing}
       style={{ width: `${(width / UNITS_PER_REM) * scale}rem` }}
-      viewBox={`0 0 ${width} 170`}
+      viewBox={`0 0 ${width} 164`}
       aria-hidden="true"
     >
       <path

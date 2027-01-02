@@ -26,8 +26,11 @@
   margin: 0.75rem 0 0.25rem;
   font-size: 1.1875rem;
   line-height: 1.25;
+  text-wrap: balance;
 }
 
 .detail {
-  margin: 0;
+  max-width: 30ch;
+  margin: 0 auto;
+  text-wrap: balance;
 }
