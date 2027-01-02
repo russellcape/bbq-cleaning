@@ -1,0 +1,56 @@
+.alert {
+  margin: 0 0 1rem;
+  color: var(--error);
+}
+
+.intro {
+  margin: 0 0 1.5rem;
+}
+
+.search {
+  max-width: 26rem;
+}
+
+.count {
+  margin: 1.25rem 0 0;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 2rem;
+  margin-top: 0.75rem;
+  padding: 0.875rem 1.25rem;
+  background: var(--blue-pale);
+  border-radius: 0.25rem;
+}
+
+.item > * {
+  flex: 1 1 min(13rem, 100%);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.item > :last-child {
+  flex-basis: min(20rem, 100%);
+}
+
+.item p {
+  margin: 0;
+}
+
+.item a {
+  color: var(--blue);
+}
+
+.name {
+  margin: 0;
+  font-size: inherit;
+  color: var(--blue-dark);
+}

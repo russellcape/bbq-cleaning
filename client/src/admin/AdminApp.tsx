@@ -3,6 +3,7 @@ import type { FieldErrors } from '../api.ts';
 import { business } from '../../../shared/business.ts';
 import styles from './AdminApp.module.css';
 import { getSession, signOut } from './api.ts';
+import { Contacts } from './Contacts.tsx';
 import { DaysOff } from './DaysOff.tsx';
 import { Requests } from './Requests.tsx';
 import { SignIn } from './SignIn.tsx';
@@ -12,6 +13,7 @@ type Status = 'loading' | 'signedOut' | 'signedIn';
 
 const VIEWS = [
   { hash: '', label: 'Bookings', title: 'Requests and bookings', Content: Requests },
+  { hash: '#contacts', label: 'Contacts', title: 'Contacts', Content: Contacts },
   { hash: '#days-off', label: 'Days off', title: 'Days off', Content: DaysOff },
   { hash: '#visitors', label: 'Visitors', title: 'Website visitors', Content: Visitors },
 ];

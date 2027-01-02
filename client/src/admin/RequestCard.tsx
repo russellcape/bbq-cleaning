@@ -5,6 +5,7 @@ import buttons from '../components/Button.module.css';
 import { formatMoment } from '../dates.ts';
 import { photoUrl, setHandled, type ChangeResult, type CustomerRequest } from './api.ts';
 import { BookingActions } from './BookingActions.tsx';
+import { EmailLink, PhoneLink } from './ContactLinks.tsx';
 import { statusOf } from './groupRequests.ts';
 import styles from './RequestCard.module.css';
 
@@ -23,8 +24,8 @@ export function RequestCard({ request, timeZone, startOpen, onChange }: Props) {
   const { booking, photoIds } = request;
 
   const details: [string, ReactNode][] = [
-    ['Phone', <a href={`tel:+1${request.phone.replaceAll('-', '')}`}>{request.phone}</a>],
-    ['Email', <a href={`mailto:${encodeURIComponent(request.email).replace('%40', '@')}`}>{request.email}</a>],
+    ['Phone', <PhoneLink phone={request.phone} />],
+    ['Email', <EmailLink email={request.email} />],
     ['Language', LANGUAGE_NAMES[request.language]],
     ['Address', request.address],
     ['Service', SERVICES.en[request.service]],

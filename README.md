@@ -17,6 +17,7 @@ A booking website for a barbecue cleaning service. Customers describe their barb
 - See new requests, upcoming appointments and past ones in one list
 - Confirm, decline or cancel a booking, with an optional note to the customer
 - Adjust the estimated length of a job after seeing the photos
+- Look up any customer's contact details and appointments in a searchable contact list
 - Block days off
 - See how many people visit the website, who is on it now, and how many go on to send a request
 
